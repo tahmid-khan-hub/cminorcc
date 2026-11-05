@@ -1,5 +1,5 @@
 from cminor.diagnostics import Code, DiagnosticBag
-from cminor.tokens import Token, TokenKind
+from cminor.tokens import Token, TokenKind, KEYWORDS
 
 PUNCT = {
     "(": TokenKind.LPAREN, ")": TokenKind.RPAREN,
@@ -24,6 +24,18 @@ OPS_1 = {
 UNSUPPORTED_3 = {"<<=", ">>="}
 UNSUPPORTED_2 = {"++", "--", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "&=", "|=", "^=", "->"}
 UNSUPPORTED_1 = {"&", "|", "^", "~", "?", ":"}
+
+# C23 reserved words that are not C Minor keywords
+RESERVED_UNSUPPORTED = {
+    "auto", "case", "char", "const", "default", "do", "double", "enum",
+    "extern", "float", "goto", "inline", "long", "register", "restrict",
+    "short", "signed", "sizeof", "static", "struct", "switch", "typedef",
+    "union", "unsigned", "volatile",
+    "alignas", "alignof", "bool", "constexpr", "false", "nullptr",
+    "static_assert", "thread_local", "true", "typeof", "typeof_unqual",
+    "_Atomic", "_BitInt", "_Complex", "_Decimal128", "_Decimal32",
+    "_Decimal64", "_Generic", "_Imaginary", "_Noreturn",
+}
 
 def read_source(path: str) -> str:
     """Read a source file without translating line endings.
@@ -74,6 +86,14 @@ class Lexer:
     def at_newline(self) -> bool:
         ch = self.peek()
         return ch == "\n" or (ch == "\r" and self.peek(1) == "\n")
+
+    @staticmethod
+    def is_ident_start(ch: str) -> bool:
+        return ch == "_" or ("a" <= ch <= "z") or ("A" <= ch <= "Z")
+
+    @staticmethod
+    def is_ident_part(ch: str) -> bool:
+        return Lexer.is_ident_start(ch) or ("0" <= ch <= "9")
 
     # whitespace and comments
     def skip_trivia(self) -> None:
@@ -137,6 +157,24 @@ class Lexer:
         self.error(Code.UNSUPPORTED_FEATURE, f"unsupported operator '{text}'", line, col)
         return True
 
+    def scan_word(self, tokens: list[Token]) -> bool:
+        # scan an identifier or keyword. returns True if it consumed something.
+        if not self.is_ident_start(self.peek()):
+            return False
+        line, col = self.line, self.col
+        start = self.pos
+        while self.is_ident_part(self.peek()):
+            self.advance()
+        text = self.src[start:self.pos]
+
+        if text in KEYWORDS:
+            tokens.append(Token(KEYWORDS[text], text, self.path, line, col))
+        elif text in RESERVED_UNSUPPORTED:
+            self.error(Code.UNSUPPORTED_FEATURE, f"'{text}' is a C reserved word outside C Minor", line, col)
+        else:
+            tokens.append(Token(TokenKind.IDENT, text, self.path, line, col))
+        return True
+
     # main loop
     def tokenize(self) -> list[Token]:
         tokens: list[Token] = []
@@ -146,6 +184,8 @@ class Lexer:
                 tokens.append(Token(TokenKind.EOF, "", self.path, self.line, self.col))
                 return tokens
             if self.scan_operator(tokens):
+                continue
+            if self.scan_word(tokens):
                 continue
             # temp tokens rules
             line, col = self.line, self.col
