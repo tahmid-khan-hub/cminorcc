@@ -1,6 +1,30 @@
 from cminor.diagnostics import Code, DiagnosticBag
 from cminor.tokens import Token, TokenKind
 
+PUNCT = {
+    "(": TokenKind.LPAREN, ")": TokenKind.RPAREN,
+    "{": TokenKind.LBRACE, "}": TokenKind.RBRACE,
+    ";": TokenKind.SEMI,   ",": TokenKind.COMMA,
+}
+
+# supported operators
+OPS_2 = {
+    "<=": TokenKind.LE, ">=": TokenKind.GE,
+    "==": TokenKind.EQ, "!=": TokenKind.NE,
+    "&&": TokenKind.AND, "||": TokenKind.OR,
+}
+OPS_1 = {
+    "+": TokenKind.PLUS, "-": TokenKind.MINUS, "*": TokenKind.STAR,
+    "/": TokenKind.SLASH, "%": TokenKind.PERCENT,
+    "<": TokenKind.LT, ">": TokenKind.GT,
+    "!": TokenKind.NOT, "=": TokenKind.ASSIGN,
+}
+
+# recognizable but outside C Minor 
+UNSUPPORTED_3 = {"<<=", ">>="}
+UNSUPPORTED_2 = {"++", "--", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "&=", "|=", "^=", "->"}
+UNSUPPORTED_1 = {"&", "|", "^", "~", "?", ":"}
+
 def read_source(path: str) -> str:
     """Read a source file without translating line endings.
     \\r\\n for windows and \\n for linux"""
@@ -78,7 +102,41 @@ class Lexer:
                     self.advance()
             else:
                 break
-    
+
+    def scan_operator(self, tokens: list[Token]) -> bool:
+        # scan punctuation/operators, returns True if it consumed something.
+        line, col = self.line, self.col
+        t3 = self.src[self.pos:self.pos + 3]
+        t2 = self.src[self.pos:self.pos + 2]
+        t1 = self.src[self.pos:self.pos + 1]
+
+        # longest match first
+        if t3 in UNSUPPORTED_3:
+            text = t3
+        elif t2 in OPS_2:
+            kind, text = OPS_2[t2], t2
+            for _ in text:
+                self.advance()
+            tokens.append(Token(kind, text, self.path, line, col))
+            return True
+        elif t2 in UNSUPPORTED_2:
+            text = t2
+        elif t1 in OPS_1 or t1 in PUNCT:
+            kind = PUNCT.get(t1) or OPS_1[t1]
+            self.advance()
+            tokens.append(Token(kind, t1, self.path, line, col))
+            return True
+        elif t1 in UNSUPPORTED_1:
+            text = t1
+        else:
+            return False
+        
+        # unsupported operator
+        for _ in text:
+            self.advance()
+        self.error(Code.UNSUPPORTED_FEATURE, f"unsupported operator '{text}'", line, col)
+        return True
+
     # main loop
     def tokenize(self) -> list[Token]:
         tokens: list[Token] = []
@@ -87,6 +145,8 @@ class Lexer:
             if self.at_end():
                 tokens.append(Token(TokenKind.EOF, "", self.path, self.line, self.col))
                 return tokens
+            if self.scan_operator(tokens):
+                continue
             # temp tokens rules
             line, col = self.line, self.col
             ch = self.advance()
