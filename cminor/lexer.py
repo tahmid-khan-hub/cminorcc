@@ -51,6 +51,7 @@ class Lexer:
         self.pos = 0 # index into self.src
         self.line = 1 # 1-based
         self.col = 1 # 1-based
+        self.item_line = 0 # line of the last item scanned, used to detect directive position
 
     # char access
 
@@ -209,6 +210,69 @@ class Lexer:
 
         return True
 
+    def scan_hash(self, first_on_line: bool) -> bool:
+        # '#' or '%:' -> directive if first on its line, otherwise a lexical error
+        if self.peek() == "#":
+            text = "#"
+        elif self.peek() == "%" and self.peek(1) == ":":
+            text = "%:"
+        else:
+            return False
+        
+        line, col = self.line, self.col
+        for _ in text:
+            self.advance()
+        if first_on_line:
+            self.error(Code.UNSUPPORTED_PREPROCESSING_DIRECTIVE, f"preprocessing directive '{text}' is not supported (no preprocessor is run)", line, col)
+            # skip the rest of the line so one directive gives one error
+            while not self.at_end() and not self.at_newline():
+                self.advance()
+        else:
+            self.error(Code.LEXICAL_ERROR, f"unexpected '{text}'", line, col)
+        return True
+
+    def scan_backslash(self) -> bool:
+        if self.peek() != "\\":
+            return False
+        line, col = self.line, self.col
+        nxt = self.peek(1)
+        is_splice = nxt == "\n" or (nxt == "\r" and self.peek(2) == "\n")
+        self.advance() # only the backslash: no line joining happens
+        if is_splice:
+            self.error(Code.UNSUPPORTED_LINE_SPLICING, "backslash-newline line splicing is not supported", line, col)
+        else:
+            self.error(Code.LEXICAL_ERROR, "unexpected character '\\\\'", line, col)
+        return True
+
+    def scan_quoted(self) -> bool:
+        # string / character literal: read the whole thing, report once
+        quote = self.peek()
+        if quote not in ('"', "'"):
+            return False
+        kind = "string" if quote == '"' else "character"
+        line, col = self.line, self.col
+        self.advance()
+        while True:
+            if self.at_end() or self.at_newline():
+                self.error(Code.LEXICAL_ERROR, f"unterminated {kind} literal", line, col)
+                return True
+            
+            ch = self.advance()
+            if ch == "\\":
+                if not self.at_end() and not self.at_newline():
+                    self.advance() # skip the escaped character
+            elif ch == quote:
+                self.error(Code.UNSUPPORTED_FEATURE, f"{kind} literals are not part of C Minor", line, col)
+                return True
+    
+    def scan_unknown(self) -> None:
+        line, col = self.line, self.col
+        ch = self.advance()
+        if ord(ch) > 127:
+            self.error(Code.LEXICAL_ERROR, f"non-ASCII character {ch!r} (U+{ord(ch):04X}) is not supported", line, col)
+        else:
+            self.error(Code.LEXICAL_ERROR, f"unexpected character {ch!r}", line, col)
+
     # main loop
     def tokenize(self) -> list[Token]:
         tokens: list[Token] = []
@@ -217,13 +281,18 @@ class Lexer:
             if self.at_end():
                 tokens.append(Token(TokenKind.EOF, "", self.path, self.line, self.col))
                 return tokens
+            first_on_line = self.item_line != self.line
+            self.item_line = self.line
+            if self.scan_hash(first_on_line): # before operators, so '%:' is not split
+                continue
             if self.scan_operator(tokens):
                 continue
             if self.scan_word(tokens):
                 continue
             if self.scan_number(tokens):
                 continue
-            # temp tokens rules
-            line, col = self.line, self.col
-            ch = self.advance()
-            self.error(Code.LEXICAL_ERROR, f"unexpected character {ch!r}", line, col)
+            if self.scan_quoted():
+                continue
+            if self.scan_backslash():
+                continue
+            self.scan_unknown()
