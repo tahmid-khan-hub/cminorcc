@@ -95,6 +95,10 @@ class Lexer:
     def is_ident_part(ch: str) -> bool:
         return Lexer.is_ident_start(ch) or ("0" <= ch <= "9")
 
+    @staticmethod
+    def is_digit(ch: str) -> bool:
+        return "0" <= ch <= "9"
+
     # whitespace and comments
     def skip_trivia(self) -> None:
         """skip whitespace and comments.
@@ -175,6 +179,36 @@ class Lexer:
             tokens.append(Token(TokenKind.IDENT, text, self.path, line, col))
         return True
 
+    def scan_number(self, tokens: list[Token]) -> bool:
+        # scan an integer literal, or one whole malformed number-like lexeme
+        if not self.is_digit(self.peek()):
+            return False
+        line, col = self.line, self.col
+        start = self.pos
+
+        # grab the whole number-like lexeme: 0x10, 4u, 1.0, 012, 1e+5 ...
+        while True:
+            ch = self.peek()
+            if self.is_ident_part(ch) or ch == ".":
+                self.advance()
+            elif ch in ("+", "-") and self.src[self.pos - 1] in "eEpP":
+                self.advance() # exponent sign, e.g. 1e+5
+            else:
+                break
+
+        text = self.src[start:self.pos]
+
+        if not text.isascii() or not text.isdigit():
+            self.error(Code.UNSUPPORTED_FEATURE, f"unsupported number form '{text}'", line, col)
+        elif len(text) > 1 and text[0] == "0":
+            self.error(Code.UNSUPPORTED_FEATURE, f"leading-zero literal '{text}' is not supported", line, col)
+        elif len(text) > 10 or int(text) > 2147483647:
+            self.error(Code.UNSUPPORTED_FEATURE, f"integer literal '{text}' is out of range (max 2147483647)", line, col)
+        else:
+            tokens.append(Token(TokenKind.INT_LITERAL, text, self.path, line, col))
+
+        return True
+
     # main loop
     def tokenize(self) -> list[Token]:
         tokens: list[Token] = []
@@ -186,6 +220,8 @@ class Lexer:
             if self.scan_operator(tokens):
                 continue
             if self.scan_word(tokens):
+                continue
+            if self.scan_number(tokens):
                 continue
             # temp tokens rules
             line, col = self.line, self.col
