@@ -20,4 +20,5 @@ Thumbs.db
 *.ll
 *.ssa
 build/
-out/scratch/
+out/
+scratch/
