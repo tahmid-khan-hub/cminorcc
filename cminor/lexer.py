@@ -296,3 +296,10 @@ class Lexer:
             if self.scan_backslash():
                 continue
             self.scan_unknown()
+
+def format_tokens(tokens: list[Token]) -> str:
+    # Stable, human-readable token dump for --dump-tokens. One token per line: path:line:col  KIND  'text'
+    lines = []
+    for t in tokens:
+        lines.append(f"{t.file}:{t.line}:{t.col}\t{t.kind.name}\t{t.text!r}")
+    return "\n".join(lines)
