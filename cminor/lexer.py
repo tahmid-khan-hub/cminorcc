@@ -23,7 +23,7 @@ OPS_1 = {
 # recognizable but outside C Minor 
 UNSUPPORTED_3 = {"<<=", ">>="}
 UNSUPPORTED_2 = {"++", "--", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "&=", "|=", "^=", "->"}
-UNSUPPORTED_1 = {"&", "|", "^", "~", "?", ":"}
+UNSUPPORTED_1 = {"&", "|", "^", "~", "?", ":", "[", "]"}
 
 # C23 reserved words that are not C Minor keywords
 RESERVED_UNSUPPORTED = {

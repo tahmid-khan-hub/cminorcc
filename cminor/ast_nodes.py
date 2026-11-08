@@ -38,7 +38,7 @@ class Node:
 @node
 class Expr(Node):
     # filled by semantics
-    type: str | Node = field(default=None, kw_only=True) # "int" or "void"
+    type: str | None = field(default=None, kw_only=True) # "int" or "void"
     is_lvalue: bool = field(default=False, kw_only=True)    # modifiable int variable
 
 @node
