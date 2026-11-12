@@ -72,3 +72,71 @@ class Parser:
     def span_from(self, first: Token) -> Span:
         # span from 'first' to the last token consumed so far
         return Span.from_tokens(first, self.previous())
+
+    # expressions 
+    # handles assignment expressions (=) and ensures they are evaluated right to left. Example: a = b = 5 is parsed as a = (b = 5)
+    def assignment_expr(self) -> Expr:
+        # assignment_expr = logical_or [ "=" assignment_expr ] ;
+        first = self.peek()
+        target = self.logical_or()
+        if self.match(TokenKind.ASSIGN):
+            value = self.assignment_expr() # recursion = right-associative
+            return Assign(self.span_from(first), target, value)
+        return target
+    
+    # a reusable function that handles all left-associative binary operators. Example: a + b - c becomes (a + b) - c
+    def binary_level(self, operand, *kinds: TokenKind) -> Expr:
+        first = self.peek()
+        left = operand()
+        while self.check(*kinds):
+            op = self.advance().text
+            right = operand()
+            left = Binary(self.span_from(first), op, left, right)
+        return left
+    
+    # here, each level calls the next higher-precedence level to ensure operators are parsed in the correct precedence order
+    def logical_or(self) -> Expr:
+        return self.binary_level(self.logical_and, TokenKind.OR)
+
+    def logical_and(self) -> Expr:
+        return self.binary_level(self.equality, TokenKind.AND)
+
+    def equality(self) -> Expr:
+        return self.binary_level(self.relational, TokenKind.EQ, TokenKind.NE)
+
+    def relational(self) -> Expr:
+        return self.binary_level(self.additive, TokenKind.LT, TokenKind.LE, TokenKind.GT, TokenKind.GE)
+
+    def additive(self) -> Expr:
+        return self.binary_level(self.multiplicative, TokenKind.PLUS, TokenKind.MINUS)
+
+    def multiplicative(self) -> Expr:
+        return self.binary_level(self.unary, TokenKind.STAR, TokenKind.SLASH, TokenKind.PERCENT)
+    
+    def unary(self) -> Expr:
+        # unary = ( "+" | "-" | "!" ) unary | primary ;
+        first = self.peek()
+        if self.match(TokenKind.PLUS, TokenKind.MINUS, TokenKind.NOT):
+            operand = self.unary()
+            return Unary(self.span_from(first), first.text, operand)
+        return self.primary()
+    
+    def primary(self) -> Expr:
+        first = self.peek()
+        if self.match(TokenKind.INT_LITERAL):
+            return IntLiteral(self.span_from(first), int(first.text))
+        if self.match(TokenKind.IDENT):
+            if self.match(TokenKind.LPAREN):
+                args: list[Expr] = []
+                if not self.check(TokenKind.RPAREN):
+                    args.append(self.assignment_expr())
+                    while self.match(TokenKind.COMMA):
+                        args.append(self.assignment_expr())
+                self.expect(TokenKind.RPAREN, "')' after call arguments")
+                return Call(self.span_from(first), first.text, args)
+            return Identifier(self.span_from(first), first.text)
+        if self.match(TokenKind.LPAREN):
+            inner = self.assignment_expr()
+            self.expect(TokenKind.RPAREN, "')'")
+            return inner  # no Paren node: the tree shape already shows grouping
+        self.error_here(f"expected expression, found {describe(first)}")
