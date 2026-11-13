@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# cminorcc: C Minor compiler driver (wrapper around python3 -m cminor.cli)
+DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m cminor.cli "$@"
