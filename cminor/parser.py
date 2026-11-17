@@ -59,6 +59,13 @@ class Parser:
             self.last_error_pos = self.pos
         raise ParseError(message)
 
+    def unsupported_here(self, message: str) -> None:
+        tok = self.peek()
+        if self.pos != self.last_error_pos:
+            self.diags.report(Code.UNSUPPORTED_FEATURE, message, tok.file, tok.line, tok.col)
+            self.last_error_pos = self.pos
+        raise ParseError(message)
+
     # recover from a syntax error so that parsing can continue
     def synchronize(self) -> None:
         # panic mode: skip to just after ';', or stop before '}' / EOF
@@ -140,3 +147,104 @@ class Parser:
             self.expect(TokenKind.RPAREN, "')'")
             return inner  # no Paren node: the tree shape already shows grouping
         self.error_here(f"expected expression, found {describe(first)}")
+    
+    # statements
+
+    def local_decl(self) -> VarDecl:
+        # local_decl = "int" identifier [ "=" assignment_expr ] ";" ;
+        first = self.expect(TokenKind.KW_INT, "'int'")
+        if self.check(TokenKind.STAR):
+            self.unsupported_here("pointers are not supported in C Minor")
+        name = self.expect(TokenKind.IDENT, "a variable name")
+        init = None
+        if self.match(TokenKind.ASSIGN):
+            init = self.assignment_expr()
+        self.expect(TokenKind.SEMI, "';' after declaration")
+        return VarDecl(self.span_from(first), name.text, init)
+    
+    def block(self) -> Block:
+        first = self.expect(TokenKind.LBRACE, "'{'")
+        items: list[Stmt] = []
+        while not self.check(TokenKind.RBRACE) and not self.at_end():
+            try:
+                items.append(self.block_item())
+            except ParseError:
+                self.synchronize()
+        self.expect(TokenKind.RBRACE, "'}'")
+        return Block(self.span_from(first), items)
+
+    def block_item(self) -> Stmt:
+        if self.check(TokenKind.KW_INT):
+            return self.local_decl()
+        return self.statement()
+    
+    def statement(self) -> Stmt:
+        first = self.peek()
+        if self.check(TokenKind.LBRACE):
+            return self.block()
+        if self.check(TokenKind.KW_IF):
+            return self.if_stmt()
+        if self.check(TokenKind.KW_WHILE):
+            return self.while_stmt()
+        if self.check(TokenKind.KW_FOR):
+            return self.for_stmt()
+        if self.match(TokenKind.KW_BREAK):
+            self.expect(TokenKind.SEMI, "';' after 'break'")
+            return BreakStmt(self.span_from(first))
+        if self.match(TokenKind.KW_CONTINUE):
+            self.expect(TokenKind.SEMI, "';' after 'continue'")
+            return ContinueStmt(self.span_from(first))
+        if self.match(TokenKind.KW_RETURN):
+            value = None
+            if not self.check(TokenKind.SEMI):
+                value = self.assignment_expr()
+            self.expect(TokenKind.SEMI, "';' after return")
+            return ReturnStmt(self.span_from(first), value)
+        if self.match(TokenKind.SEMI):
+            return NullStmt(self.span_from(first))
+        if self.check(TokenKind.KW_INT):
+            # only reachable as the body of if/while/for or an else
+            self.error_here("a declaration is not allowed here, put it inside braces")
+        e = self.assignment_expr()
+        self.expect(TokenKind.SEMI, "';' after expression")
+        return ExprStmt(self.span_from(first), e)
+
+    def if_stmt(self) -> IfStmt:
+        first = self.advance()
+        self.expect(TokenKind.LPAREN, "'(' after 'if'")
+        cond = self.assignment_expr()
+        self.expect(TokenKind.RPAREN, "')' after condition")
+        then = self.statement()
+        otherwise = None
+        if self.match(TokenKind.KW_ELSE): # greedy match = dangling else rule
+            otherwise = self.statement()
+        return IfStmt(self.span_from(first), cond, then, otherwise)
+
+    def while_stmt(self) -> WhileStmt:
+        first = self.advance() 
+        self.expect(TokenKind.LPAREN, "'(' after 'while'")
+        cond = self.assignment_expr()
+        self.expect(TokenKind.RPAREN, "')' after condition")
+        body = self.statement()
+        return WhileStmt(self.span_from(first), cond, body)
+
+    def for_stmt(self) -> ForStmt:
+        first = self.advance()
+        self.expect(TokenKind.LPAREN, "'(' after 'for'")
+        if self.check(TokenKind.KW_INT):
+            init = self.local_decl()  # consumes its own ';'
+        elif self.match(TokenKind.SEMI):
+            init = None
+        else:
+            init = self.assignment_expr()
+            self.expect(TokenKind.SEMI, "';' after for initializer")
+        cond = None
+        if not self.check(TokenKind.SEMI):
+            cond = self.assignment_expr()
+        self.expect(TokenKind.SEMI, "';' after for condition")
+        update = None
+        if not self.check(TokenKind.RPAREN):
+            update = self.assignment_expr()
+        self.expect(TokenKind.RPAREN, "')' after for clauses")
+        body = self.statement()
+        return ForStmt(self.span_from(first), init, cond, update, body)
