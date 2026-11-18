@@ -9,6 +9,8 @@ class SemanticAnalyzer:
         self.diags = diags
         self.table = SymbolTable()
         self.path = ""
+        self.cur_ret: str | None = None # return type of the function being checked
+        self.loop_depth = 0
 
     # helpers
     def error(self, code: Code, message: str, span: Span, related: Related | None = None) -> None:
@@ -17,10 +19,14 @@ class SemanticAnalyzer:
     def note_at(self, sym: Symbol, message: str) -> Related:
         return Related(self.path, sym.line, sym.col, message)
 
+    def need_int(self, t: str, span: Span, what: str) -> None:
+        if t == "void":
+            self.error(Code.TYPE_ERROR, f"void value used as {what}", span)
+
     # entry point
     def analyze(self, prog: Program) -> SymbolTable:
         self.path = prog.span.file
-        for f in prog.functions: # source order: "declared before use"
+        for f in prog.functions: # source order = "declared before use"
             self.visit_function(f)
         self.finish()
         return self.table
@@ -54,8 +60,9 @@ class SemanticAnalyzer:
             self.visit_body(f)
 
     def visit_body(self, f: FuncDef) -> None:
-        # parameters and the body's top-level items share ONE scope,
-        # so 'int f(int a) { int a; }' is a redeclaration
+        self.cur_ret = f.ret_type
+        self.loop_depth = 0
+        # parameters and the body's top-level items share ONE scope
         self.table.push_scope()
         for p in f.params:
             if p.name is None:
@@ -70,6 +77,14 @@ class SemanticAnalyzer:
             self.visit_stmt(item)
         self.table.pop_scope()
 
+        # course rule: an int function must END with 'return <expr>;'
+        if f.ret_type == "int":
+            items = f.body.items
+            last = items[-1] if items else None
+            if not isinstance(last, ReturnStmt):
+                self.error(Code.RETURN_ERROR, f"int function '{f.name}' must end with 'return <expression>;'", f.body.span)
+        self.cur_ret = None
+
     # statements
     def visit_stmt(self, s: Stmt) -> None:
         if isinstance(s, VarDecl):
@@ -80,15 +95,17 @@ class SemanticAnalyzer:
                 self.visit_stmt(item)
             self.table.pop_scope()
         elif isinstance(s, ExprStmt):
-            self.visit_expr(s.expr)
+            self.visit_expr(s.expr) # a void call is fine as a statement
         elif isinstance(s, IfStmt):
-            self.visit_expr(s.cond)
+            self.need_int(self.visit_expr(s.cond), s.cond.span, "condition")
             self.visit_stmt(s.then)
             if s.otherwise is not None:
                 self.visit_stmt(s.otherwise)
         elif isinstance(s, WhileStmt):
-            self.visit_expr(s.cond)
+            self.need_int(self.visit_expr(s.cond), s.cond.span, "condition")
+            self.loop_depth += 1
             self.visit_stmt(s.body)
+            self.loop_depth -= 1
         elif isinstance(s, ForStmt):
             self.table.push_scope() # the for-declared variable lives here
             if isinstance(s.init, VarDecl):
@@ -96,21 +113,41 @@ class SemanticAnalyzer:
             elif s.init is not None:
                 self.visit_expr(s.init)
             if s.cond is not None:
-                self.visit_expr(s.cond)
+                self.need_int(self.visit_expr(s.cond), s.cond.span, "condition")
             if s.update is not None:
                 self.visit_expr(s.update)
+            self.loop_depth += 1
             self.visit_stmt(s.body)
+            self.loop_depth -= 1
             self.table.pop_scope()
         elif isinstance(s, ReturnStmt):
+            self.visit_return(s)
+        elif isinstance(s, BreakStmt):
+            if self.loop_depth == 0:
+                self.error(Code.CONTROL_FLOW_ERROR, "'break' outside of a loop", s.span)
+        elif isinstance(s, ContinueStmt):
+            if self.loop_depth == 0:
+                self.error(Code.CONTROL_FLOW_ERROR, "'continue' outside of a loop", s.span)
+        # NullStmt needs nothing
+
+    def visit_return(self, s: ReturnStmt) -> None:
+        if self.cur_ret == "int":
+            if s.value is None:
+                self.error(Code.RETURN_ERROR, "int function must return a value", s.span)
+            else:
+                t = self.visit_expr(s.value)
+                if t == "void":
+                    self.error(Code.RETURN_ERROR, "cannot return a void value from an int function", s.span)
+        else:  # void function
             if s.value is not None:
                 self.visit_expr(s.value)
-        # NullStmt, BreakStmt, ContinueStmt need nothing here
+                self.error(Code.RETURN_ERROR, "void function cannot return a value", s.span)
 
     def visit_vardecl(self, d: VarDecl) -> None:
-        # the initializer is resolved BEFORE the new name exists,
-        # so 'int x = x;' does not see itself
+        # the initializer is resolved BEFORE the new name exists
         if d.init is not None:
-            self.visit_expr(d.init)
+            t = self.visit_expr(d.init)
+            self.need_int(t, d.init.span, "an initializer")
         sym = self.table.declare_var(d.name, "local", d.span.line, d.span.col)
         if sym is None:
             prev = self.table.lookup_in_current_scope(d.name)
@@ -118,19 +155,28 @@ class SemanticAnalyzer:
         else:
             d.symbol = sym
 
-    # expressions (name resolution only, types come in the next step)
-    def visit_expr(self, e: Expr) -> None:
-        if isinstance(e, Identifier):
+    # expressions: resolve names, set e.type and e.is_lvalue, return the type
+    def visit_expr(self, e: Expr) -> str:
+        e.is_lvalue = False
+        if isinstance(e, IntLiteral):
+            e.type = "int"
+
+        elif isinstance(e, Identifier):
+            e.type = "int" # on error too, to avoid cascades
             sym = self.table.lookup_var(e.name)
             if sym is not None:
                 e.symbol = sym
+                e.is_lvalue = True
             elif self.table.lookup_function(e.name) is not None:
                 self.error(Code.TYPE_ERROR, f"'{e.name}' is a function, not a variable", e.span)
             else:
                 self.error(Code.NAME_ERROR, f"use of undeclared variable '{e.name}'", e.span)
+
         elif isinstance(e, Call):
-            for a in e.args:
-                self.visit_expr(a)
+            e.type = "int"
+            arg_types = [self.visit_expr(a) for a in e.args]
+            for a, t in zip(e.args, arg_types):
+                self.need_int(t, a.span, "a call argument")
             if self.table.lookup_var(e.name) is not None:
                 self.error(Code.NAME_ERROR, f"'{e.name}' is a variable, not a function", e.span)
             else:
@@ -139,12 +185,29 @@ class SemanticAnalyzer:
                     self.error(Code.NAME_ERROR, f"call to undeclared function '{e.name}'", e.span)
                 else:
                     e.symbol = fn
+                    e.type = fn.ret_type
+                    if len(e.args) != fn.param_count:
+                        self.error(Code.CALL_ERROR, f"'{e.name}' expects {fn.param_count} argument(s), got {len(e.args)}", e.span, self.note_at(fn, "declared here"))
+
         elif isinstance(e, Unary):
-            self.visit_expr(e.operand)
+            self.need_int(self.visit_expr(e.operand), e.operand.span, f"operand of '{e.op}'")
+            e.type = "int"
+
         elif isinstance(e, Binary):
-            self.visit_expr(e.left)
-            self.visit_expr(e.right)
+            lt = self.visit_expr(e.left)
+            rt = self.visit_expr(e.right)
+            self.need_int(lt, e.left.span, f"operand of '{e.op}'")
+            self.need_int(rt, e.right.span, f"operand of '{e.op}'")
+            e.type = "int"
+
         elif isinstance(e, Assign):
             self.visit_expr(e.target)
-            self.visit_expr(e.value)
-        # IntLiteral needs nothing
+            ok = isinstance(e.target, Identifier) and e.target.is_lvalue
+            unresolved = isinstance(e.target, Identifier) and e.target.symbol is None
+            if not ok and not unresolved:
+                self.error(Code.TYPE_ERROR, "left side of '=' must be a modifiable variable", e.target.span)
+            vt = self.visit_expr(e.value)
+            self.need_int(vt, e.value.span, "the right side of '='")
+            e.type = "int"
+
+        return e.type
