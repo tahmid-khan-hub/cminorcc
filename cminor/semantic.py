@@ -167,6 +167,7 @@ class SemanticAnalyzer:
             if sym is not None:
                 e.symbol = sym
                 e.is_lvalue = True
+                self.table.uses.append(e)
             elif self.table.lookup_function(e.name) is not None:
                 self.error(Code.TYPE_ERROR, f"'{e.name}' is a function, not a variable", e.span)
             else:
@@ -186,6 +187,7 @@ class SemanticAnalyzer:
                 else:
                     e.symbol = fn
                     e.type = fn.ret_type
+                    self.table.uses.append(e)
                     if len(e.args) != fn.param_count:
                         self.error(Code.CALL_ERROR, f"'{e.name}' expects {fn.param_count} argument(s), got {len(e.args)}", e.span, self.note_at(fn, "declared here"))
 

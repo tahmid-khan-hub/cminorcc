@@ -10,6 +10,8 @@ class Symbol:
     line: int = 0 # declaration position, for diagnostics
     col: int = 0
     defined: bool = False # functions only: has a body been seen?
+    scope_id: int = -1 # variables only: which scope declared it
+    depth: int = 0 # variables only: nesting depth (0 = function level)
 
 class SymbolTable:
     # Function table (file level) plus a stack of variable scopes
@@ -20,6 +22,8 @@ class SymbolTable:
         self.scope_ids: list[int] = [] # for --dump-symbols later
         self._next_uid = 1
         self._next_scope_id = 0
+        self.all_vars: list[Symbol] = [] # every declared param/local, in order
+        self.uses: list = [] # every resolved Identifier/Call node
 
     def new_uid(self) -> int:
         uid = self._next_uid
@@ -48,7 +52,10 @@ class SymbolTable:
         if name in scope:
             return None
         sym = Symbol(name, kind, self.new_uid(), line=line, col=col)
+        sym.scope_id = self.current_scope_id()
+        sym.depth = len(self.scopes) - 1
         scope[name] = sym
+        self.all_vars.append(sym)
         return sym
 
     def lookup_var(self, name: str) -> Symbol | None:
