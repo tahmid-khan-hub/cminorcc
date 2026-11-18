@@ -248,3 +248,67 @@ class Parser:
         self.expect(TokenKind.RPAREN, "')' after for clauses")
         body = self.statement()
         return ForStmt(self.span_from(first), init, cond, update, body)
+    
+    # top level
+
+    def parse_program(self) -> Program:
+        first = self.peek()
+        functions: list[FuncDecl | FuncDef] = []
+        while not self.at_end():
+            start = self.pos
+            try:
+                functions.append(self.external())
+            except ParseError:
+                self.synchronize_top()
+            if self.pos == start:
+                self.advance() # guarantee progress, never loop forever
+        return Program(self.span_from(first), functions)
+
+    def synchronize_top(self) -> None:
+        # top-level recovery: skip past the next ';' or '}'
+        while not self.at_end():
+            if self.advance().kind in (TokenKind.SEMI, TokenKind.RBRACE):
+                return
+    
+    def external(self) -> FuncDecl | FuncDef:
+        first = self.peek()
+        if not self.check(TokenKind.KW_INT, TokenKind.KW_VOID):
+            self.error_here(f"expected a function declaration or definition, found {describe(first)}")
+        ret_type = self.advance().text
+        if self.check(TokenKind.STAR):
+            self.unsupported_here("pointers are not supported in C Minor")
+        name = self.expect(TokenKind.IDENT, "a function name")
+        if self.check(TokenKind.SEMI, TokenKind.ASSIGN):
+            self.unsupported_here("global variables are not supported in C Minor")
+        self.expect(TokenKind.LPAREN, "'(' after function name")
+        params = self.params()
+        self.expect(TokenKind.RPAREN, "')' after parameters")
+        if self.match(TokenKind.SEMI):
+            return FuncDecl(self.span_from(first), ret_type, name.text, params)
+        if self.check(TokenKind.LBRACE):
+            for p in params:
+                if p.name is None:
+                    self.diags.report(Code.SYNTAX_ERROR, "parameter name is required in a function definition", p.span.file, p.span.line, p.span.col)
+            body = self.block()
+            return FuncDef(self.span_from(first), ret_type, name.text, params, body)
+        self.error_here(f"expected ';' or '{{' after parameter list, found {describe(self.peek())}")
+
+    def params(self) -> list[Param]:
+        # "(void)" gives an empty list
+        if self.check(TokenKind.KW_VOID) and self.peek(1).kind == TokenKind.RPAREN:
+            self.advance()
+            return []
+        params = [self.param()]
+        while self.match(TokenKind.COMMA):
+            params.append(self.param())
+        return params
+
+    def param(self) -> Param:
+        first = self.peek()
+        if not self.check(TokenKind.KW_INT):
+            self.error_here("expected a parameter 'int name' or '(void)' for no parameters")
+        self.advance()
+        if self.check(TokenKind.STAR):
+            self.unsupported_here("pointers are not supported in C Minor")
+        name = self.match(TokenKind.IDENT)  # optional in prototypes
+        return Param(self.span_from(first), name.text if name else None)
