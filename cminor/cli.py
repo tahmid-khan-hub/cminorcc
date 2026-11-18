@@ -10,6 +10,10 @@ from cminor import backend, ir, irgen, qbegen
 from cminor.diagnostics import Code, DiagnosticBag
 from cminor.lexer import Lexer, format_tokens, read_source
 
+from cminor.frontend import run_frontend
+from cminor.ast_dump import format_ast
+from cminor.symbols_dump import format_symbols
+
 VERSION = "cminorcc 0.1.0 (C Minor SRS 1.0)"
 EXIT_OK, EXIT_ERROR, EXIT_USAGE = 0, 1, 2
 ACTION_FLAGS = ("check", "dump_tokens", "dump_ast", "dump_symbols", "dump_ir", "emit_backend_ir")
@@ -125,33 +129,27 @@ def run(args):
         diags.report(Code.IO_ERROR, f"cannot read '{path}': {e.strerror}", path)
         return report(diags)
 
-    tokens = Lexer(source, path, diags).tokenize()
     if args.dump_tokens:
-        print(format_tokens(tokens))
-        return report(diags)
-    if diags.has_errors:                      # stop here: no misleading follow-up errors
-        return report(diags)
+        res = run_frontend(source, path, stop_after="lex")
+        print(format_tokens(res.tokens))          # shown even if some were rejected
+        return report(res.diags)
 
-    Parser = load("cminor.parser", "Parser")
-    if not hasattr(Parser, "parse_program"):
-        raise FrontendMissing("Parser.parse_program() is not in cminor/parser.py yet")
-    program = Parser(tokens, diags).parse_program()
-    if diags.has_errors:
-        return report(diags)
+    stop = "parse" if args.dump_ast else "semantic"
+    res = run_frontend(source, path, stop_after=stop)
+    if not res.ok:                                # each stage stops the pipeline on errors
+        return report(res.diags)
+
     if args.dump_ast:
-        print(load("cminor.ast_dump", "format_ast")(program))
+        print(format_ast(res.program))
         return EXIT_OK
-
-    info = load("cminor.semantics", "analyze")(program, diags)
-    if diags.has_errors:
-        return report(diags)
     if args.dump_symbols:
-        print(load("cminor.semantics", "format_symbols")(info))
+        print(format_symbols(res.table))
         return EXIT_OK
     if args.check:
-        return EXIT_OK
+        return report(res.diags)
 
-    ir_program = irgen.generate(program)
+    diags = res.diags
+    ir_program = irgen.generate(res.program)
     if args.dump_ir:
         print(ir.format_program(ir_program))
         return EXIT_OK
