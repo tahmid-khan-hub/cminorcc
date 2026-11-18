@@ -22,3 +22,6 @@ Thumbs.db
 build/
 out/
 scratch/
+
+# Keep generated evidence files for the submission
+!docs/evidence/**
