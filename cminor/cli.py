@@ -14,6 +14,8 @@ from cminor.frontend import run_frontend
 from cminor.ast_dump import format_ast
 from cminor.symbols_dump import format_symbols
 
+MAX_INPUT_BYTES = 32 * 1024      # SRS section 12 minimum: 32 KiB of valid input
+
 VERSION = "cminorcc 0.1.0 (C Minor SRS 1.0)"
 EXIT_OK, EXIT_ERROR, EXIT_USAGE = 0, 1, 2
 ACTION_FLAGS = ("check", "dump_tokens", "dump_ast", "dump_symbols", "dump_ir", "emit_backend_ir")
@@ -58,9 +60,11 @@ def usage_error(message):
 
 
 def capabilities_text():
+    
     qbe_path = shutil.which("qbe")
     installed = f"found at {qbe_path}" if qbe_path else "NOT FOUND on PATH"
     return f"""{VERSION}
+    
 language:   C Minor 1.0 (course teaching profile, SRS 1.0; not ISO C23)
 target:     Linux x86-64, System V AMD64 ABI, ELF
 backend:    qbe (default and only supported backend)
@@ -71,6 +75,7 @@ preprocessing: disabled; '#' directives, '%:' and backslash-newline are rejected
 limits (minimum supported): 32 KiB input, 4000 tokens, 16 block nesting levels,
             16 expression nesting levels, 32 functions, 6 parameters per function,
             64 locals per block, 2048 characters per line
+max input:  32768 bytes (larger files are rejected with LIMIT_ERROR)
 language:   int only; functions with 0..6 int parameters; if/else, while, for,
             break, continue, return; + - * / % < <= > >= == != ! && || =
 excluded:   globals, pointers, arrays, structs, char/bool/unsigned/float,
@@ -124,6 +129,14 @@ def run(args):
     diags = DiagnosticBag()
 
     try:
+
+        size = os.path.getsize(path)
+        if size > MAX_INPUT_BYTES:
+
+            diags.report(Code.LIMIT_ERROR,
+                         f"input is {size} bytes; the limit is {MAX_INPUT_BYTES} bytes",
+                         path)
+            return report(diags)
         source = read_source(path)
     except OSError as e:
         diags.report(Code.IO_ERROR, f"cannot read '{path}': {e.strerror}", path)
