@@ -241,7 +241,7 @@ class Lexer:
         if is_splice:
             self.error(Code.UNSUPPORTED_LINE_SPLICING, "backslash-newline line splicing is not supported", line, col)
         else:
-            self.error(Code.LEXICAL_ERROR, "unexpected character '\\\\'", line, col)
+            self.error(Code.LEXICAL_ERROR, "unexpected character '\\'", line, col)
         return True
 
     def scan_quoted(self) -> bool:
