@@ -34,7 +34,7 @@ RESERVED_UNSUPPORTED = {
     "alignas", "alignof", "bool", "constexpr", "false", "nullptr",
     "static_assert", "thread_local", "true", "typeof", "typeof_unqual",
     "_Atomic", "_BitInt", "_Complex", "_Decimal128", "_Decimal32",
-    "_Decimal64", "_Generic", "_Imaginary", "_Noreturn",
+    "_Decimal64", "_Generic", "_Imaginary", "_Noreturn", "_Alignas", "_Alignof", "_Bool", "_Static_assert", "_Thread_local",
 }
 
 def read_source(path: str) -> str:
@@ -241,7 +241,7 @@ class Lexer:
         if is_splice:
             self.error(Code.UNSUPPORTED_LINE_SPLICING, "backslash-newline line splicing is not supported", line, col)
         else:
-            self.error(Code.LEXICAL_ERROR, "unexpected character '\\\\'", line, col)
+            self.error(Code.LEXICAL_ERROR, "unexpected character '\\'", line, col)
         return True
 
     def scan_quoted(self) -> bool:

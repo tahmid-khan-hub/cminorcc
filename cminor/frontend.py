@@ -1,0 +1,39 @@
+import sys
+from dataclasses import dataclass
+from cminor.ast_nodes import Program
+from cminor.diagnostics import DiagnosticBag
+from cminor.lexer import Lexer
+from cminor.parser import Parser
+from cminor.semantic import SemanticAnalyzer
+from cminor.symbols import SymbolTable
+from cminor.tokens import Token
+
+sys.setrecursionlimit(10000) # deep nesting (16 levels) must not crash the parser
+
+@dataclass
+class FrontendResult:
+    diags: DiagnosticBag
+    tokens: list[Token] | None = None
+    program: Program | None = None
+    table: SymbolTable | None = None
+
+    @property
+    def ok(self) -> bool:
+        return not self.diags.has_errors
+
+def run_frontend(source: str, path: str, stop_after: str = "semantic") -> FrontendResult:
+    # stop_after is 'lex', 'parse' or 'semantic'.
+    # a stage that reports errors stops the pipeline, so one bad token never causes extra misleading errors in the next stage
+    diags = DiagnosticBag()
+    result = FrontendResult(diags)
+
+    result.tokens = Lexer(source, path, diags).tokenize()
+    if diags.has_errors or stop_after == "lex":
+        return result
+
+    result.program = Parser(result.tokens, diags).parse_program()
+    if diags.has_errors or stop_after == "parse":
+        return result
+
+    result.table = SemanticAnalyzer(diags).analyze(result.program)
+    return result
