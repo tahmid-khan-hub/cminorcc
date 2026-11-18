@@ -1,0 +1,14 @@
+--- source ---
+int main(void) {
+    int x = 0x10;
+    return 0;
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/UNSUPPORTED_FEATURE.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/UNSUPPORTED_FEATURE.cm:2:13: error: UNSUPPORTED_FEATURE: unsupported number form '0x10'

@@ -1,0 +1,14 @@
+--- source ---
+int main(void) {
+    break;
+    return 0;
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/CONTROL_FLOW_ERROR.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/CONTROL_FLOW_ERROR.cm:2:5: error: CONTROL_FLOW_ERROR: 'break' outside of a loop

@@ -1,0 +1,22 @@
+--- source ---
+int sum_to(int n) {
+    int s = 0;
+    for (int i = 1; i <= n; i = i + 1) {
+        s = s + i;
+    }
+    return s;
+}
+
+int main(void) {
+    if (sum_to(5) != 15) return 1;
+    return 0;
+}
+
+--- command ---
+PATH=<empty dir> /usr/bin/python3 -m cminor.cli docs/evidence/demo.cm -o build/evidence/noqbe.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+build/evidence/noqbe.s: error: BACKEND_ERROR: backend executable 'qbe' was not found

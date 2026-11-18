@@ -1,0 +1,10 @@
+--- source ---
+(file does not exist)
+--- command ---
+./cminorcc docs/evidence/errors/does_not_exist.cm
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/does_not_exist.cm: error: IO_ERROR: cannot read 'docs/evidence/errors/does_not_exist.cm': No such file or directory

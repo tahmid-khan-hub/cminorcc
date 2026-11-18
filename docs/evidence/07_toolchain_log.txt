@@ -1,0 +1,76 @@
+Evidence trace: demo.cm (a for loop and a function call) through every stage
+Python:    3.12.3 on Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39
+gcc:       gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+assembler: GNU assembler (GNU Binutils for Ubuntu) 2.42
+QBE:       1.3, built from https://c9x.me/compile/release/qbe-1.3.tar.xz
+Target:    qbe -t amd64_sysv (run by cminor/backend.py), linked with gcc -no-pie
+Note:      gcc only ever receives .s and .o files, never C Minor source.
+
+$ ./cminorcc --dump-tokens docs/evidence/demo.cm
+[exit status 0]
+
+$ ./cminorcc --dump-ast docs/evidence/demo.cm
+[exit status 0]
+
+$ ./cminorcc --dump-symbols docs/evidence/demo.cm
+[exit status 0]
+
+$ ./cminorcc --dump-ir docs/evidence/demo.cm
+[exit status 0]
+
+$ ./cminorcc --emit-backend-ir docs/evidence/demo.cm -o docs/evidence/05_backend_il.ssa
+[exit status 0]
+
+$ ./cminorcc docs/evidence/demo.cm -o docs/evidence/06_assembly.s
+[exit status 0]
+
+$ gcc -c docs/evidence/06_assembly.s -o build/evidence/demo.o
+[exit status 0]
+
+$ gcc -no-pie build/evidence/demo.o -o build/evidence/demo
+[exit status 0]
+
+$ file build/evidence/demo.o build/evidence/demo
+[exit status 0]
+
+$ build/evidence/demo
+[exit status 0]
+
+$ ./cminorcc docs/evidence/errors/LEXICAL_ERROR.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/SYNTAX_ERROR.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/NAME_ERROR.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/TYPE_ERROR.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/CALL_ERROR.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/RETURN_ERROR.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/CONTROL_FLOW_ERROR.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/UNSUPPORTED_FEATURE.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/UNSUPPORTED_PREPROCESSING_DIRECTIVE.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/UNSUPPORTED_LINE_SPLICING.cm -o build/evidence/err.s
+[exit status 1]
+
+$ ./cminorcc docs/evidence/errors/does_not_exist.cm
+[exit status 1]
+
+$ ./cminorcc
+[exit status 2]
+
+$ PATH=<empty dir> /usr/bin/python3 -m cminor.cli docs/evidence/demo.cm -o build/evidence/noqbe.s
+[exit status 1]

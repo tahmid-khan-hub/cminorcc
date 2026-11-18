@@ -1,0 +1,14 @@
+--- source ---
+int main(void) {
+    int x = 1; \
+    return 0;
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/UNSUPPORTED_LINE_SPLICING.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/UNSUPPORTED_LINE_SPLICING.cm:2:16: error: UNSUPPORTED_LINE_SPLICING: backslash-newline line splicing is not supported

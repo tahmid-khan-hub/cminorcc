@@ -1,0 +1,14 @@
+--- source ---
+#include <stdio.h>
+int main(void) {
+    return 0;
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/UNSUPPORTED_PREPROCESSING_DIRECTIVE.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/UNSUPPORTED_PREPROCESSING_DIRECTIVE.cm:1:1: error: UNSUPPORTED_PREPROCESSING_DIRECTIVE: preprocessing directive '#' is not supported (no preprocessor is run)

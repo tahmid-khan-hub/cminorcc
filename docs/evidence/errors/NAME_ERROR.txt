@@ -1,0 +1,13 @@
+--- source ---
+int main(void) {
+    return y;
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/NAME_ERROR.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/NAME_ERROR.cm:2:12: error: NAME_ERROR: use of undeclared variable 'y'
