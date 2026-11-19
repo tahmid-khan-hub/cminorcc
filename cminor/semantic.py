@@ -42,15 +42,29 @@ class SemanticAnalyzer:
     def visit_function(self, f: FuncDecl | FuncDef) -> None:
         n = len(f.params)
         if n > MAX_PARAMS:
-            self.error(Code.CALL_ERROR, f"function '{f.name}' has {n} parameters, the maximum is {MAX_PARAMS}", f.span)
+            self.error(Code.CALL_ERROR, f"function '{f.name}' has {n} parameters, the maximum is {MAX_PARAMS}", f.name_span)
+
+        if isinstance(f, FuncDecl):
+            # a definition checks its parameters in visit_body; a prototype must check here
+            seen: dict[str, Span] = {}
+            for p in f.params:
+                if p.name is None:
+                    continue
+                if p.name in seen:
+                    prev_span = seen[p.name]
+                    self.error(Code.NAME_ERROR, f"duplicate parameter '{p.name}'", p.name_span,
+                               Related(self.path, prev_span.line, prev_span.col, "first declared here"))
+                else:
+                    seen[p.name] = p.name_span
+
         if f.name == "main" and (f.ret_type != "int" or n != 0):
-            self.error(Code.TYPE_ERROR, "main must be declared exactly as 'int main(void)'", f.span)
+            self.error(Code.TYPE_ERROR, "main must be declared exactly as 'int main(void)'", f.name_span)
 
         sym = self.table.lookup_function(f.name)
         if sym is None:
             sym = self.table.declare_function(f.name, f.ret_type, n, f.name_span.line, f.name_span.col)
         elif sym.ret_type != f.ret_type or sym.param_count != n:
-            self.error(Code.TYPE_ERROR, f"conflicting declaration of '{f.name}'", f.span, self.note_at(sym, "previous declaration is here"))
+            self.error(Code.TYPE_ERROR, f"conflicting declaration of '{f.name}'", f.name_span, self.note_at(sym, "previous declaration is here"))
 
         if isinstance(f, FuncDef):
             if sym.defined:

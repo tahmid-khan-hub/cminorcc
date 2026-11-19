@@ -1,5 +1,5 @@
-import unittest
 import sys
+import unittest
 sys.path.insert(0, ".")
 from cminor.frontend import run_frontend
 
@@ -44,18 +44,6 @@ CASES = [
     ("duplicate declaration",
      "int main(void) {\n int x = 5;\n int x = 6;\n return 0;\n}",
      "NAME_ERROR", 3),
-    ("duplicate parameter",
-     "int f(int a, int a) { return 0; }\nint main(void) { return 0; }",
-     "NAME_ERROR", 1),
-    ("function redefinition",
-     "int f(void) { return 0; }\nint f(void) { return 1; }\nint main(void) { return 0; }",
-     "NAME_ERROR", 2),
-    ("initializer uses its own variable",
-     "int main(void) {\n int x = x + 1;\n return 0;\n}",
-     "NAME_ERROR", 2),
-    ("shadowing initializer sees outer variable",
-     "int main(void) {\n int x = 1;\n { int x = x + 1; }\n return 0;\n}",
-     None, 0),
     ("array declaration",
      "int main(void) {\n int x[2];\n return 0;\n}",
      "UNSUPPORTED_FEATURE", 2),
@@ -116,7 +104,78 @@ CASES = [
     ("wrong argument count",
      "int f(int a) { return a; }\nint main(void) {\n return f(1, 2);\n}",
      "CALL_ERROR", 3),
+
+    # regression cases for the name_span fix and initializer scope
+    ("duplicate parameter",
+     "int f(int a, int a) { return 0; }\nint main(void) { return 0; }",
+     "NAME_ERROR", 1),
+    ("function redefinition",
+     "int f(void) { return 0; }\nint f(void) { return 1; }\nint main(void) { return 0; }",
+     "NAME_ERROR", 2),
+    ("initializer uses its own variable",
+     "int main(void) {\n int x = x + 1;\n return 0;\n}",
+     "NAME_ERROR", 2),
+    ("shadowing initializer sees outer variable",
+     "int main(void) {\n int x = 1;\n { int x = x + 1; }\n return 0;\n}",
+     None, 0),
+
+    # semantic checks
+    ("undeclared variable",
+     "int main(void) {\n return y;\n}",
+     "NAME_ERROR", 2),
+    ("undeclared function",
+     "int main(void) {\n return g(1);\n}",
+     "NAME_ERROR", 2),
+    ("assign to a literal",
+     "int main(void) {\n 1 = 2;\n return 0;\n}",
+     "TYPE_ERROR", 2),
+    ("assign to an expression",
+     "int main(void) {\n int x = 0;\n (x + 1) = 2;\n return 0;\n}",
+     "TYPE_ERROR", 3),
+    ("assign to a function name",
+     "int f(void) { return 0; }\nint main(void) {\n f = 1;\n return 0;\n}",
+     "TYPE_ERROR", 3),
+    ("function used as a variable",
+     "int f(void) { return 0; }\nint main(void) {\n return f;\n}",
+     "TYPE_ERROR", 3),
+    ("variable used as a function",
+     "int main(void) {\n int x = 1;\n return x(2);\n}",
+     "NAME_ERROR", 3),
+    ("seven parameters",
+     "int f(int a, int b, int c, int d, int e, int g, int h) { return 0; }\nint main(void) { return 0; }",
+     "CALL_ERROR", 1),
+    ("main with a parameter",
+     "int main(int x) { return x; }",
+     "TYPE_ERROR", 1),
+    ("main returning void",
+     "void main(void) { return; }",
+     "TYPE_ERROR", 1),
+    ("conflicting prototype and definition",
+     "int f(int a);\nint f(int a, int b) { return 0; }\nint main(void) { return 0; }",
+     "TYPE_ERROR", 2),
+    ("continue outside a loop",
+     "int main(void) {\n continue;\n return 0;\n}",
+     "CONTROL_FLOW_ERROR", 2),
+    ("void call as condition",
+     "void f(void) { return; }\nint main(void) {\n if (f()) return 1;\n return 0;\n}",
+     "TYPE_ERROR", 3),
+    ("duplicate parameter in a prototype",
+     "int f(int a, int a);\nint f(int a, int b) { return 0; }\nint main(void) { return 0; }",
+     "NAME_ERROR", 1),
+    ("return of a void call from int function",
+     "void f(void) { return; }\nint main(void) {\n return f();\n}",
+     "RETURN_ERROR", 3),
+    ("local redeclares a parameter",
+     "int f(int a) { int a = 1; return a; }\nint main(void) { return 0; }",
+     "NAME_ERROR", 1),
+    ("no main function",
+     "int f(void) { return 0; }",
+     "NAME_ERROR", 0),
+    ("for variable not visible after the loop",
+     "int main(void) {\n for (int i = 0; i < 2; i = i + 1) ;\n return i;\n}",
+     "NAME_ERROR", 3),
 ]
+
 
 COLUMNS = {
     "include directive": 1,
@@ -153,6 +212,23 @@ COLUMNS = {
     "duplicate parameter": 18,
     "function redefinition": 5,
     "initializer uses its own variable": 10,
+    "undeclared variable": 9,
+    "undeclared function": 9,
+    "assign to a literal": 2,
+    "assign to an expression": 3,
+    "assign to a function name": 2,
+    "function used as a variable": 9,
+    "variable used as a function": 9,
+    "seven parameters": 5,
+    "main with a parameter": 5,
+    "main returning void": 6,
+    "conflicting prototype and definition": 5,
+    "continue outside a loop": 2,
+    "void call as condition": 6,
+    "duplicate parameter in a prototype": 18,
+    "return of a void call from int function": 2,
+    "local redeclares a parameter": 20,
+    "for variable not visible after the loop": 9,
 }
 
 def main() -> int:
@@ -175,7 +251,7 @@ def main() -> int:
         if not good:
             failed += 1
         want = "accepted" if code is None else f"{code} line {line}"
-        print(f"{status}  {name:34} want {want:48} got {got}")
+        print(f"{status}  {name:40} want {want:48} got {got}")
     print(f"\n{len(CASES) - failed}/{len(CASES)} passed")
     return 1 if failed else 0
 
