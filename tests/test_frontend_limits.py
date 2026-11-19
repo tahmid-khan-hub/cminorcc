@@ -30,6 +30,14 @@ def many_functions(n):
     funcs = "".join(f"int f{i}(void) {{ return {i}; }}\n" for i in range(n))
     return main_with(f" return f{n - 1}() - {n - 1};", funcs)
 
+def many_functions_6params(n):
+    funcs = "".join(
+        f"int f{i}(int p1, int p2, int p3, int p4, int p5, int p6) "
+        f"{{ return p1 + p2 + p3 + p4 + p5 + p6 + {i}; }}\n"
+        for i in range(n)
+    )
+    return main_with(f" return f{n - 1}(1, 2, 3, 4, 5, 6) - {21 + n - 1};", funcs)
+
 def many_locals(n):
     body = "".join(f" int v{i} = {i};\n" for i in range(n))
     return main_with(body + f" return v{n - 1} - {n - 1};")
@@ -66,6 +74,7 @@ CASES = [
     ("16 nested calls", nested_calls(16), None, 0),
     ("16 nested loops", nested_loops(16), None, 0),
     ("32 functions", many_functions(32), None, 0),
+    ("32 functions with 6 parameters", many_functions_6params(32), None, 0),
     ("64 locals in one block", many_locals(64), None, 0),
     ("2048-character line", exact_long_line(2048), None, 0),
     ("100 nested blocks", nested_blocks(100), None, 0),
