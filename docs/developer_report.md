@@ -201,3 +201,31 @@ Initializer rule: `visit_vardecl` resolves the initializer first and declares th
 
 Rows in `tests/test_frontend_negative.py` with expected code, line and column: duplicate declaration, duplicate parameter, function redefinition, prototype without definition, void used as a value, wrong argument count, `break` outside a loop, missing final return, `return;` in an int function, return value in a void function, initializer using its own variable. Positive cases for shadowing, scopes and calls are in `tests/test_frontend_positive.py`.
 
+## 4. Limits and design decisions (Frontend)
+
+### 4.1 Declared limits
+
+| Limit | Value | Behavior beyond it |
+|---|---|---|
+| Input size | 1 MiB (1,048,576 characters) | `LIMIT_ERROR`, checked first in `run_frontend` |
+| Expression nesting | at least 600 levels (measured 665 parentheses) | `LIMIT_ERROR` |
+| Block nesting | at least 3,000 levels (measured 3,330) | `LIMIT_ERROR` |
+| Functions, locals, line length, tokens | no fixed limit below the tested values (1,000 functions, 500 locals in a block, 4,096-character lines) | none |
+
+The SRS minima (32 KiB, 4,000 tokens, 16 nesting levels, 32 functions, 6 parameters, 64 locals, 2,048-character lines) are all accepted and are tested in `tests/test_frontend_limits.py`.
+
+The nesting limits come from Python's recursion limit, which `run_frontend` raises to 10000 (`sys.setrecursionlimit`). When the parser or the analyzer exceeds it, `RecursionError` is caught in `run_frontend` and reported as `LIMIT_ERROR` ("nesting is too deep for this compiler"). The exact depth depends on the Python version (measured on Python 3.14.4), so the user guide states the rounded-down figures above. Inputs far beyond the limits (5,000 nested parentheses or blocks) were tested and give `LIMIT_ERROR`, never a traceback.
+
+### 4.2 Design decisions
+
+1. **Handwritten lexer and recursive-descent parser.** The grammar is small and LL(1) after the declaration check, and handwritten code gives full control of error codes, columns and recovery, which the SRS requires (CM-DIA-001, CM-SYN-005).
+2. **The lexer stops the pipeline.** After any lexical error, `run_frontend` does not run the parser, and after any syntax error it does not run semantic analysis. A bad token therefore never produces misleading errors in a later stage.
+3. **String and character literals give `UNSUPPORTED_FEATURE`.** They are recognizable C constructs outside C Minor (CM-DIA-003). Unterminated ones are `LEXICAL_ERROR`.
+4. **Malformed numbers are one lexeme and one error** (`0x10`, `012`, `4u`, `1.0`, `2147483648`), as CM-LEX-002 requires.
+5. **Initializer scope.** A local is declared after its initializer is analyzed, so `int x = x + 1;` gives `NAME_ERROR`, and in an inner block the initializer sees the outer `x`. The SRS does not specify this, and reading an uninitialized int is undefined (CM-EXP-004).
+6. **A parameter count above 6 is a `CALL_ERROR`.** The SRS gives the limit but no dedicated category.
+7. **A function used as a variable is a `TYPE_ERROR`; a variable used as a function is a `NAME_ERROR`.**
+8. **Diagnostics point at the name** for declaration errors (redeclaration, duplicate parameter, redefinition, undefined function). `VarDecl`, `Param`, `FuncDecl` and `FuncDef` store `name_span`. The missing-final-return error points at the opening brace of the function body.
+9. **Error cap.** `DiagnosticBag` records at most 20 errors per run, so one mistake cannot cause an unbounded cascade (CM-DIA-004).
+10. **Parentheses are not AST nodes.** The tree shape shows grouping, and `(x) = 1` is still an assignment to an identifier (CM-EXP-002).
+11. **Dumps are deterministic.** `--dump-tokens`, `--dump-ast` and `--dump-symbols` print in source order without sets, dictionary ordering tricks or object addresses (CM-NFR-004).
