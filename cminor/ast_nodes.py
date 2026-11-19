@@ -81,6 +81,7 @@ class Stmt(Node):
 class VarDecl(Stmt):
     name: str
     init: Expr | None
+    name_span: Span | None = field(default=None, kw_only=True) # position of the name token
     symbol: Any = field(default=None, kw_only=True) # filled by semantics
 
 @node
@@ -129,6 +130,7 @@ class ReturnStmt(Stmt):
 @node
 class Param(Node):
     name: str | None # prototypes may omit the name
+    name_span: Span | None = field(default=None, kw_only=True)
     symbol: Any = field(default=None, kw_only=True) # filled by semantics
 
 @node
@@ -136,6 +138,7 @@ class FuncDecl(Node): # prototype
     ret_type: str # "int" or "void"
     name: str
     params: list[Param] # '(void)' gives an empty list
+    name_span: Span | None = field(default=None, kw_only=True)
 
 @node
 class FuncDef(Node):
@@ -143,6 +146,7 @@ class FuncDef(Node):
     name: str
     params: list[Param]
     body: Block
+    name_span: Span | None = field(default=None, kw_only=True)
 
 @node
 class Program(Node):

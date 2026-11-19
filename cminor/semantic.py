@@ -48,13 +48,13 @@ class SemanticAnalyzer:
 
         sym = self.table.lookup_function(f.name)
         if sym is None:
-            sym = self.table.declare_function(f.name, f.ret_type, n, f.span.line, f.span.col)
+            sym = self.table.declare_function(f.name, f.ret_type, n, f.name_span.line, f.name_span.col)
         elif sym.ret_type != f.ret_type or sym.param_count != n:
             self.error(Code.TYPE_ERROR, f"conflicting declaration of '{f.name}'", f.span, self.note_at(sym, "previous declaration is here"))
 
         if isinstance(f, FuncDef):
             if sym.defined:
-                self.error(Code.NAME_ERROR, f"redefinition of function '{f.name}'", f.span, self.note_at(sym, "first declared here"))
+                self.error(Code.NAME_ERROR, f"redefinition of function '{f.name}'", f.name_span, self.note_at(sym, "first declared here"))
                 return
             sym.defined = True
             self.visit_body(f)
@@ -67,10 +67,10 @@ class SemanticAnalyzer:
         for p in f.params:
             if p.name is None:
                 continue # parser already reported this
-            sym = self.table.declare_var(p.name, "param", p.span.line, p.span.col)
+            sym = self.table.declare_var(p.name, "param", p.name_span.line, p.name_span.col)
             if sym is None:
                 prev = self.table.lookup_in_current_scope(p.name)
-                self.error(Code.NAME_ERROR, f"duplicate parameter '{p.name}'", p.span, self.note_at(prev, "first declared here"))
+                self.error(Code.NAME_ERROR, f"duplicate parameter '{p.name}'", p.name_span, self.note_at(prev, "first declared here"))
             else:
                 p.symbol = sym
         for item in f.body.items:
@@ -148,10 +148,10 @@ class SemanticAnalyzer:
         if d.init is not None:
             t = self.visit_expr(d.init)
             self.need_int(t, d.init.span, "an initializer")
-        sym = self.table.declare_var(d.name, "local", d.span.line, d.span.col)
+        sym = self.table.declare_var(d.name, "local", d.name_span.line, d.name_span.col)
         if sym is None:
             prev = self.table.lookup_in_current_scope(d.name)
-            self.error(Code.NAME_ERROR, f"redeclaration of '{d.name}' in the same scope", d.span, self.note_at(prev, "first declared here"))
+            self.error(Code.NAME_ERROR, f"redeclaration of '{d.name}' in the same scope", d.name_span, self.note_at(prev, "first declared here"))
         else:
             d.symbol = sym
 

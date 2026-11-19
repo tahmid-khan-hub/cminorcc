@@ -44,6 +44,18 @@ CASES = [
     ("duplicate declaration",
      "int main(void) {\n int x = 5;\n int x = 6;\n return 0;\n}",
      "NAME_ERROR", 3),
+    ("duplicate parameter",
+     "int f(int a, int a) { return 0; }\nint main(void) { return 0; }",
+     "NAME_ERROR", 1),
+    ("function redefinition",
+     "int f(void) { return 0; }\nint f(void) { return 1; }\nint main(void) { return 0; }",
+     "NAME_ERROR", 2),
+    ("initializer uses its own variable",
+     "int main(void) {\n int x = x + 1;\n return 0;\n}",
+     "NAME_ERROR", 2),
+    ("shadowing initializer sees outer variable",
+     "int main(void) {\n int x = 1;\n { int x = x + 1; }\n return 0;\n}",
+     None, 0),
     ("array declaration",
      "int main(void) {\n int x[2];\n return 0;\n}",
      "UNSUPPORTED_FEATURE", 2),
@@ -106,6 +118,43 @@ CASES = [
      "CALL_ERROR", 3),
 ]
 
+COLUMNS = {
+    "include directive": 1,
+    "digraph directive": 1,
+    "hash in the middle of a line": 12,
+    "unterminated block comment": 8,
+    "hex literal": 10,
+    "literal too large": 10,
+    "leading zero literal": 10,
+    "binary literal": 10,
+    "float literal": 10,
+    "unsigned suffix": 10,
+    "duplicate declaration": 6,
+    "array declaration": 7,
+    "float type": 2,
+    "pointer declaration": 6,
+    "prototype without definition": 5,
+    "break outside a loop": 2,
+    "missing final return": 16,
+    "increment operator": 3,
+    "return without value in int main": 2,
+    "return value in void function": 2,
+    "line splicing": 13,
+    "string literal": 10,
+    "character literal": 10,
+    "unterminated string": 10,
+    "unterminated char literal": 10,
+    "unknown character": 10,
+    "CRLF line numbers": 6,
+    "stray closing brace": 1,
+    "declaration as if body": 9,
+    "void used as value": 10,
+    "wrong argument count": 9,
+    "duplicate parameter": 18,
+    "function redefinition": 5,
+    "initializer uses its own variable": 10,
+}
+
 def main() -> int:
     failed = 0
     for name, src, code, line in CASES:
@@ -118,8 +167,10 @@ def main() -> int:
             got = "accepted (no error)"
         else:
             first = r.diags.items[0]
-            good = first.code.value == code and first.line == line
-            got = f"{first.code.value} line {first.line}"
+            col = COLUMNS.get(name)
+            good = (first.code.value == code and first.line == line
+                    and (col is None or first.col == col))
+            got = f"{first.code.value} line {first.line} col {first.col}"
         status = "PASS" if good else "FAIL"
         if not good:
             failed += 1
@@ -140,6 +191,8 @@ class FrontendNegativeTests(unittest.TestCase):
                     first = r.diags.items[0]
                     self.assertEqual(first.code.value, code)
                     self.assertEqual(first.line, line)
+                    if name in COLUMNS:
+                        self.assertEqual(first.col, COLUMNS[name])
 
 if __name__ == "__main__":
     sys.exit(main())

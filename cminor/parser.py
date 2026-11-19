@@ -160,7 +160,7 @@ class Parser:
         if self.match(TokenKind.ASSIGN):
             init = self.assignment_expr()
         self.expect(TokenKind.SEMI, "';' after declaration")
-        return VarDecl(self.span_from(first), name.text, init)
+        return VarDecl(self.span_from(first), name.text, init, name_span=Span.from_tokens(name, name))
     
     def block(self) -> Block:
         first = self.expect(TokenKind.LBRACE, "'{'")
@@ -284,13 +284,13 @@ class Parser:
         params = self.params()
         self.expect(TokenKind.RPAREN, "')' after parameters")
         if self.match(TokenKind.SEMI):
-            return FuncDecl(self.span_from(first), ret_type, name.text, params)
+            return FuncDecl(self.span_from(first), ret_type, name.text, params, name_span=Span.from_tokens(name, name))
         if self.check(TokenKind.LBRACE):
             for p in params:
                 if p.name is None:
                     self.diags.report(Code.SYNTAX_ERROR, "parameter name is required in a function definition", p.span.file, p.span.line, p.span.col)
             body = self.block()
-            return FuncDef(self.span_from(first), ret_type, name.text, params, body)
+            return FuncDef(self.span_from(first), ret_type, name.text, params, body, name_span=Span.from_tokens(name, name))
         self.error_here(f"expected ';' or '{{' after parameter list, found {describe(self.peek())}")
 
     def params(self) -> list[Param]:
@@ -310,5 +310,5 @@ class Parser:
         self.advance()
         if self.check(TokenKind.STAR):
             self.unsupported_here("pointers are not supported in C Minor")
-        name = self.match(TokenKind.IDENT)  # optional in prototypes
-        return Param(self.span_from(first), name.text if name else None)
+        name = self.match(TokenKind.IDENT) # optional in prototypes
+        return Param(self.span_from(first), name.text if name else None, name_span=Span.from_tokens(name, name) if name else None)
