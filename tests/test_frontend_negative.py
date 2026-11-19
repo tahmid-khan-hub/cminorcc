@@ -1,3 +1,4 @@
+import unittest
 import sys
 sys.path.insert(0, ".")
 from cminor.frontend import run_frontend
@@ -126,6 +127,19 @@ def main() -> int:
         print(f"{status}  {name:34} want {want:48} got {got}")
     print(f"\n{len(CASES) - failed}/{len(CASES)} passed")
     return 1 if failed else 0
+
+class FrontendNegativeTests(unittest.TestCase):
+    def test_cases(self):
+        for name, src, code, line in CASES:
+            with self.subTest(name):
+                r = run_frontend(src, "<test>")
+                if code is None:
+                    self.assertTrue(r.ok, f"{name}: should be accepted")
+                else:
+                    self.assertFalse(r.ok, f"{name}: should be rejected")
+                    first = r.diags.items[0]
+                    self.assertEqual(first.code.value, code)
+                    self.assertEqual(first.line, line)
 
 if __name__ == "__main__":
     sys.exit(main())
