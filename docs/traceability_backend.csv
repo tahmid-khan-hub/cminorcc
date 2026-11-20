@@ -52,7 +52,7 @@ CM-VER-004,Reproducible commands with tool versions and exit statuses,docs/evide
 CM-VER-005,Execution cases avoid undefined behavior; negative tests check nonzero exit and location,Inspection of tests; tests/test_srs_examples.py,"No overflow, divide by zero, INT_MIN/-1, uninitialized reads; negative cases check exit 1 and line:column",Matches,tests/test_srs_examples.py,Done
 CM-VER-006,"Clean build, all tests, evidence, documentation and walkthrough",Fresh clone run; walkthrough,All pass,To be recorded at final check,,Pending
 CM-DEL-001,"Source, command, dependency list, build steps, tests, programs, reproducibility instructions",Repository inspection,All present,"Source, command, tests and programs present; dependency list and build steps pending in README",README.md,Pending
-CM-DEL-002,User guide,docs/user_guide.md,"Grammar, exclusions, flags, exit codes, environment, backend, limits, extensions",Not written yet,docs/user_guide.md,Pending
+CM-DEL-002,User guide,docs/user_guide.md,"Grammar, exclusions, flags, exit codes, environment, backend, limits, extensions",Written and checked against --help,docs/user_guide.md,Done
 CM-DEL-003,Developer report with code pointers,docs/developer_report.md (frontend) + docs/developer_report_backend.md,"Covers lexer, grammar/AST, scopes, IR, lowering, backend, errors, decisions",Both parts drafted; final merge and review pending,docs/,Pending
 CM-DEL-004,"Evidence from tokens to executable, plus failure diagnostics",scripts/make_evidence.py,All stage files and error examples,26/26 checks passed,docs/evidence/,Done
 CM-DEL-005,"Test results, ledger, reused packages and AI assistance listed",This ledger; final report,All present,Ledger in progress; disclosure pending,docs/,Pending
