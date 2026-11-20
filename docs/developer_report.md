@@ -207,7 +207,7 @@ Rows in `tests/test_frontend_negative.py` with expected code, line and column: d
 
 | Limit | Value | Behavior beyond it |
 |---|---|---|
-| Input size | 1 MiB (1,048,576 characters) | `LIMIT_ERROR`, checked first in `run_frontend` |
+| Input size | 32 KiB (32,768 bytes) through the command line; `run_frontend` keeps a 1 MiB backstop | `LIMIT_ERROR`, checked first in `run` (`cminor/cli.py`) |
 | Expression nesting | at least 600 levels (measured 665 parentheses) | `LIMIT_ERROR` |
 | Block nesting | at least 3,000 levels (measured 3,330) | `LIMIT_ERROR` |
 | Functions, locals, line length, tokens | no fixed limit below the tested values (1,000 functions, 500 locals in a block, 4,096-character lines) | none |
