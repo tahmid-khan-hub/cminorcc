@@ -49,14 +49,19 @@ def emit_assembly(qbe_text: str, out_path: str, diags: DiagnosticBag, qbe_exe: s
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT_SECONDS)
         except FileNotFoundError:
-            diags.report(Code.BACKEND_ERROR, f"backend executable '{qbe_exe}' was not found", out_path)
+            diags.report(Code.BACKEND_ERROR,
+                         f"backend executable '{qbe_exe}' was not found "
+                         f"(command was: {' '.join(cmd)})", out_path)
             return False
         except subprocess.TimeoutExpired:
             diags.report(Code.BACKEND_ERROR,
-                         f"'{qbe_exe}' did not finish within {TIMEOUT_SECONDS} seconds", out_path)
+                         f"'{qbe_exe}' did not finish within {TIMEOUT_SECONDS} seconds "
+                         f"(command was: {' '.join(cmd)})", out_path)
             return False
         except OSError as e:
-            diags.report(Code.BACKEND_ERROR, f"cannot run '{qbe_exe}': {e.strerror}", out_path)
+            diags.report(Code.BACKEND_ERROR,
+                         f"cannot run '{qbe_exe}': {e.strerror} "
+                         f"(command was: {' '.join(cmd)})", out_path)
             return False
 
         if r.returncode != 0:

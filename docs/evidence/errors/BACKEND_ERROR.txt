@@ -19,4 +19,4 @@ PATH=<empty dir> /usr/bin/python3 -m cminor.cli docs/evidence/demo.cm -o build/e
 --- stdout ---
 
 --- stderr ---
-build/evidence/noqbe.s: error: BACKEND_ERROR: backend executable 'qbe' was not found
+build/evidence/noqbe.s: error: BACKEND_ERROR: backend executable 'qbe' was not found (command was: qbe -t amd64_sysv -o /home/techsajid/projects/cminorcc/build/evidence/tmpeg2u86b3.s /home/techsajid/projects/cminorcc/build/evidence/tmp11f0lcpg.ssa)
