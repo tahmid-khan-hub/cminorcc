@@ -14,4 +14,4 @@ int main(void) {
 
 --- stderr ---
 docs/evidence/errors/CALL_ERROR.cm:5:12: error: CALL_ERROR: 'f' expects 1 argument(s), got 2
-docs/evidence/errors/CALL_ERROR.cm:1:1: note: declared here
+docs/evidence/errors/CALL_ERROR.cm:1:5: note: declared here
