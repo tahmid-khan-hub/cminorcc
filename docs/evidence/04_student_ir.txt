@@ -1,0 +1,28 @@
+func sum_to(n.2) -> int:
+  B0:
+    s.3 = 0
+    i.4 = 1
+    jmp B1
+  B1:
+    t1 = le i.4, n.2
+    br t1, B2, B4
+  B2:
+    t2 = add s.3, i.4
+    s.3 = t2
+    jmp B3
+  B3:
+    t3 = add i.4, 1
+    i.4 = t3
+    jmp B1
+  B4:
+    ret s.3
+
+func main() -> int:
+  B0:
+    t1 = call sum_to(5)
+    t2 = ne t1, 15
+    br t2, B1, B2
+  B1:
+    ret 1
+  B2:
+    ret 0

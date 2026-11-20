@@ -1,0 +1,17 @@
+--- source ---
+int f(int a) {
+    return a;
+}
+int main(void) {
+    return f(1, 2);
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/CALL_ERROR.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/CALL_ERROR.cm:5:12: error: CALL_ERROR: 'f' expects 1 argument(s), got 2
+docs/evidence/errors/CALL_ERROR.cm:1:5: note: declared here

@@ -1,0 +1,40 @@
+function w $sum_to(w %p.n.2) {
+@B0
+    %v.n.2 =l alloc4 4
+    %v.s.3 =l alloc4 4
+    %v.i.4 =l alloc4 4
+    storew %p.n.2, %v.n.2
+    storew 0, %v.s.3
+    storew 1, %v.i.4
+    jmp @B1
+@B1
+    %l1 =w loadw %v.i.4
+    %l2 =w loadw %v.n.2
+    %t1 =w cslew %l1, %l2
+    jnz %t1, @B2, @B4
+@B2
+    %l3 =w loadw %v.s.3
+    %l4 =w loadw %v.i.4
+    %t2 =w add %l3, %l4
+    storew %t2, %v.s.3
+    jmp @B3
+@B3
+    %l5 =w loadw %v.i.4
+    %t3 =w add %l5, 1
+    storew %t3, %v.i.4
+    jmp @B1
+@B4
+    %l6 =w loadw %v.s.3
+    ret %l6
+}
+
+export function w $main() {
+@B0
+    %t1 =w call $sum_to(w 5)
+    %t2 =w cnew %t1, 15
+    jnz %t2, @B1, @B2
+@B1
+    ret 1
+@B2
+    ret 0
+}

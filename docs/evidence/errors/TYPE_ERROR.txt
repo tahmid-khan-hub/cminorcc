@@ -1,0 +1,17 @@
+--- source ---
+void f(void) {
+    return;
+}
+int main(void) {
+    int x = f();
+    return 0;
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/TYPE_ERROR.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/TYPE_ERROR.cm:5:13: error: TYPE_ERROR: void value used as an initializer

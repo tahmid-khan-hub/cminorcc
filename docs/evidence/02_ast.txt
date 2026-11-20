@@ -1,0 +1,37 @@
+Program @1:1
+  FuncDef int sum_to @1:1
+    Param n @1:12
+    body: Block @1:19
+      VarDecl s @2:5
+        init: IntLiteral 0 @2:13
+      ForStmt @3:5
+        init: VarDecl i @3:10
+          init: IntLiteral 1 @3:18
+        cond: Binary(<=) @3:21
+          Identifier i @3:21
+          Identifier n @3:26
+        update: Assign @3:29
+          target: Identifier i @3:29
+          value: Binary(+) @3:33
+            Identifier i @3:33
+            IntLiteral 1 @3:37
+        body: Block @3:40
+          ExprStmt @4:9
+            Assign @4:9
+              target: Identifier s @4:9
+              value: Binary(+) @4:13
+                Identifier s @4:13
+                Identifier i @4:17
+      ReturnStmt @6:5
+        Identifier s @6:12
+  FuncDef int main @9:1
+    body: Block @9:16
+      IfStmt @10:5
+        cond: Binary(!=) @10:9
+          Call sum_to @10:9
+            IntLiteral 5 @10:16
+          IntLiteral 15 @10:22
+        then: ReturnStmt @10:26
+          IntLiteral 1 @10:33
+      ReturnStmt @11:5
+        IntLiteral 0 @11:12

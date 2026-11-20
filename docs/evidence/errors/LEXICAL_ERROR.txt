@@ -1,0 +1,14 @@
+--- source ---
+int main(void) {
+    int x = 1 # 2;
+    return 0;
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/LEXICAL_ERROR.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/LEXICAL_ERROR.cm:2:15: error: LEXICAL_ERROR: unexpected '#'

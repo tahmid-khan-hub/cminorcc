@@ -1,0 +1,11 @@
+--- source ---
+(no input file)
+--- command ---
+./cminorcc
+--- exit status ---
+2
+--- stdout ---
+
+--- stderr ---
+cminorcc: error: COMMAND_ERROR: exactly one input file (.cm or .c) is required
+try 'cminorcc --help'

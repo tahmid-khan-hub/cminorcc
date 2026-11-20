@@ -1,0 +1,13 @@
+--- source ---
+int main(void) {
+    int a = 1;
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/RETURN_ERROR.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/RETURN_ERROR.cm:1:16: error: RETURN_ERROR: int function 'main' must end with 'return <expression>;'

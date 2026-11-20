@@ -1,0 +1,14 @@
+--- source ---
+int main(void) {
+    int x = ;
+    return 0;
+}
+
+--- command ---
+./cminorcc docs/evidence/errors/SYNTAX_ERROR.cm -o build/evidence/err.s
+--- exit status ---
+1
+--- stdout ---
+
+--- stderr ---
+docs/evidence/errors/SYNTAX_ERROR.cm:2:13: error: SYNTAX_ERROR: expected expression, found ';'
