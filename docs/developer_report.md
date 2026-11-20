@@ -55,7 +55,7 @@ Each loop iteration calls `skip_trivia()` and then tries these scanners in order
 
 ### 1.7 Tests
 
-- `tests/test_frontend_negative.py`: every lexical case from SRS B.5 with expected code, line and column.
+- `tests/test_frontend_negative.py`: every lexical case from SRS B.5 with expected code, line and column, plus non-ASCII characters, every unsupported operator (`+=`, `<<`, `&`, `?`, `->` and others), and `%:` inside comments.
 - `tests/test_frontend_positive.py`: comments as separators (`int/**/b`), CRLF input, whitespace forms and literal boundaries.
 - `tests/test_frontend_limits.py`: 32 KiB input, 4,000 tokens, 2,048-character line.
 
@@ -125,6 +125,8 @@ Recursive descent uses Python recursion, about 10 frames per nesting level of an
 
 - `tests/test_frontend_positive.py`: SRS B.1 to B.4 and cases for precedence, associativity, dangling else, `for` forms, scopes and calls.
 - `tests/test_frontend_negative.py`: syntax cases (stray `}`, declaration as `if` body) with expected line and column.
+- `tests/test_frontend_shapes.py`: AST shape checks for dangling else (the `else` binds to the nearest `if`; braces move it to the outer `if`).
+- `tests/test_integration.py`: `--dump-ast` positions and tree shape through the command line, and identical output across runs.
 - `tests/test_frontend_limits.py`: nesting of blocks, parentheses, unary operators, calls and loops, up to depths well beyond 16.
 
 ## 3. Scopes and semantic analysis (Frontend)
@@ -163,7 +165,7 @@ Initializer rule: `visit_vardecl` resolves the initializer first and declares th
 | Use of an undeclared variable | `NAME_ERROR` | `visit_expr` (Identifier) |
 | Call to an undeclared function | `NAME_ERROR` | `visit_expr` (Call) |
 | Variable used as a function | `NAME_ERROR` | `visit_expr` (Call) |
-| Function name used as a variable | `TYPE_ERROR` | `visit_expr` (Identifier) |
+| Duplicate parameter | `NAME_ERROR` | `visit_function` (prototypes), `visit_body` (definitions) |
 | Redeclaration in the same scope | `NAME_ERROR` | `visit_vardecl` |
 | Duplicate parameter | `NAME_ERROR` | `visit_body` |
 | Redefinition of a function | `NAME_ERROR` | `visit_function` |
