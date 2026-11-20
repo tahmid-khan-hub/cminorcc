@@ -76,3 +76,17 @@ make evidence    # regenerate docs/evidence/
 - docs/developer_report_backend.md (backend)
 - docs/traceability.csv
 - docs/evidence/
+
+### Declaration: Tahmid Khan (frontend)
+
+- **Components:** lexer (`cminor/lexer.py`, `cminor/tokens.py`), parser and AST
+  (`cminor/parser.py`, `cminor/ast_nodes.py`, `cminor/ast_dump.py`), semantic analysis
+  (`cminor/semantic.py`, `cminor/symbols.py`, `cminor/symbols_dump.py`),
+  `cminor/frontend.py`, diagnostics, the frontend tests and the frontend part of the
+  developer report.
+- **Libraries and tools:** Python standard library only. No lexer or parser generator
+  (Flex, Bison, ANTLR or similar) and no third-party compiler code were used. The lexer
+  and parser are handwritten recursive-descent code.
+- **AI assistance:** I used an AI assistant (Claude) to help with the difficult parts of the
+  project, including designing and writing parts of the code, writing tests and
+  explaining errors. I reviewed, tested and integrated all AI-assisted code myself.
