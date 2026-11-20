@@ -1,0 +1,90 @@
+Python 3.14.4
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+GNU assembler (GNU Binutils for Ubuntu) 2.46
+qbe: /usr/local/bin/qbe
+chmod +x cminorcc
+python3 -m compileall -q cminor
+./cminorcc --version
+cminorcc 0.1.0 (C Minor SRS 1.0)
+python3 -m unittest discover -s tests -v
+test_invalid_il_keeps_old_s (test_backend_cli.BackendTests.test_invalid_il_keeps_old_s) ... ok
+test_missing_directory (test_backend_cli.BackendTests.test_missing_directory) ... ok
+test_missing_qbe_keeps_old_s (test_backend_cli.BackendTests.test_missing_qbe_keeps_old_s) ... ok
+test_readonly_directory (test_backend_cli.BackendTests.test_readonly_directory) ... ok
+test_success (test_backend_cli.BackendTests.test_success) ... ok
+test_commands (test_backend_cli.CliTests.test_commands) ... ok
+test_blocks_well_formed (test_e2e.EndToEnd.test_blocks_well_formed) ... ok
+test_deterministic (test_e2e.EndToEnd.test_deterministic) ... ok
+test_exit_codes (test_e2e.EndToEnd.test_exit_codes) ... ok
+test_cases (test_frontend_negative.FrontendNegativeTests.test_cases) ... ok
+test_unsupported_ops_single_error (test_frontend_negative.FrontendNegativeTests.test_unsupported_ops_single_error) ... ok
+test_cases (test_frontend_positive.FrontendPositiveTests.test_cases) ... ok
+test_braces_move_the_else_to_the_outer_if (test_frontend_shapes.ShapeTests.test_braces_move_the_else_to_the_outer_if) ... ok
+test_else_binds_to_nearest_if (test_frontend_shapes.ShapeTests.test_else_binds_to_nearest_if) ... ok
+test_diagnostics_are_deterministic (test_integration.IntegrationTests.test_diagnostics_are_deterministic) ... ok
+test_dump_and_check_together_is_usage_error (test_integration.IntegrationTests.test_dump_and_check_together_is_usage_error) ... ok
+test_dump_ast_precedence_shape (test_integration.IntegrationTests.test_dump_ast_precedence_shape) ... ok
+test_dump_ast_shows_tree_with_positions (test_integration.IntegrationTests.test_dump_ast_shows_tree_with_positions) ... ok
+test_dump_symbols_lists_scopes_and_resolutions (test_integration.IntegrationTests.test_dump_symbols_lists_scopes_and_resolutions) ... ok
+test_dumps_never_create_s (test_integration.IntegrationTests.test_dumps_never_create_s) ... ok
+test_emit_backend_ir_writes_nothing_on_error (test_integration.IntegrationTests.test_emit_backend_ir_writes_nothing_on_error) ... ok
+test_every_dump_is_deterministic (test_integration.IntegrationTests.test_every_dump_is_deterministic) ... ok
+test_existing_s_survives_source_error (test_integration.IntegrationTests.test_existing_s_survives_source_error) ... ok
+test_no_s_file_after_any_source_error (test_integration.IntegrationTests.test_no_s_file_after_any_source_error) ... ok
+test_stdout_stderr_split (test_integration.IntegrationTests.test_stdout_stderr_split) ... ok
+test_exactly_limit_is_accepted (test_limits.InputSizeLimit.test_exactly_limit_is_accepted) ... ok
+test_one_byte_over_is_limit_error (test_limits.InputSizeLimit.test_one_byte_over_is_limit_error) ... ok
+test_100_locals (test_limits_srs.JustAboveLimits.test_100_locals) ... ok
+test_3000_character_line (test_limits_srs.JustAboveLimits.test_3000_character_line) ... ok
+test_40_functions (test_limits_srs.JustAboveLimits.test_40_functions) ... ok
+test_40_nested_blocks (test_limits_srs.JustAboveLimits.test_40_nested_blocks) ... ok
+test_40_nested_parentheses (test_limits_srs.JustAboveLimits.test_40_nested_parentheses) ... ok
+test_5000_tokens (test_limits_srs.JustAboveLimits.test_5000_tokens) ... ok
+test_every_minimum_compiles_and_runs (test_limits_srs.MinimumLimits.test_every_minimum_compiles_and_runs) ... ok
+test_corpus_has_at_least_100_distinct_inputs (test_mutations.MutatedInputs.test_corpus_has_at_least_100_distinct_inputs) ... ok
+test_every_input_ends_in_a_controlled_outcome (test_mutations.MutatedInputs.test_every_input_ends_in_a_controlled_outcome) ... ok
+test_crlf_source_compiles (test_real_programs.RealPrograms.test_crlf_source_compiles) ... ok
+test_dumps_deterministic (test_real_programs.RealPrograms.test_dumps_deterministic) ... ok
+test_existing_s_survives_an_error (test_real_programs.RealPrograms.test_existing_s_survives_an_error) ... ok
+test_negative (test_real_programs.RealPrograms.test_negative) ... ok
+test_positive (test_real_programs.RealPrograms.test_positive) ... ok
+test_b5_negative_cases (test_srs_examples.NegativeExamples.test_b5_negative_cases) ... ok
+test_b1_precedence_comments_locals (test_srs_examples.PositiveExamples.test_b1_precedence_comments_locals) ... ok
+test_b2_prototypes_recursion (test_srs_examples.PositiveExamples.test_b2_prototypes_recursion) ... ok
+test_b3_loops_continue_shadowing_short_circuit (test_srs_examples.PositiveExamples.test_b3_loops_continue_shadowing_short_circuit) ... ok
+test_b4_void_calls_arguments (test_srs_examples.PositiveExamples.test_b4_void_calls_arguments) ... ok
+test_tricky_but_valid_sources (test_srs_examples.PositiveExamples.test_tricky_but_valid_sources) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 22.340s
+
+OK
+
+mutation run: 96 rejected cleanly, 21 still valid, 0 failed
+python3 tests/test_frontend_limits.py
+PASS  32 KiB input (large comment)               want accepted     got accepted        0.01s
+PASS  32 KiB input (real code)                   want accepted     got accepted        0.13s
+PASS  4,000 tokens                               want accepted     got accepted        0.03s
+PASS  16 nested blocks                           want accepted     got accepted        0.00s
+PASS  16 nested parentheses                      want accepted     got accepted        0.00s
+PASS  16 nested unary operators                  want accepted     got accepted        0.00s
+PASS  16 nested calls                            want accepted     got accepted        0.00s
+PASS  16 nested loops                            want accepted     got accepted        0.00s
+PASS  32 functions                               want accepted     got accepted        0.00s
+PASS  32 functions with 6 parameters             want accepted     got accepted        0.01s
+PASS  64 locals in one block                     want accepted     got accepted        0.00s
+PASS  2048-character line                        want accepted     got accepted        0.00s
+PASS  100 nested blocks                          want accepted     got accepted        0.00s
+PASS  200 nested parentheses                     want accepted     got accepted        0.00s
+PASS  100 nested calls                           want accepted     got accepted        0.00s
+PASS  100 nested loops                           want accepted     got accepted        0.00s
+PASS  500-term operator chain                    want accepted     got accepted        0.00s
+PASS  1,000 functions                            want accepted     got accepted        0.05s
+PASS  500 locals in one block                    want accepted     got accepted        0.02s
+PASS  4096-character line                        want accepted     got accepted        0.00s
+PASS  long expression line (about 2000 chars)    want accepted     got accepted        0.00s
+PASS  input over the size limit                  want LIMIT_ERROR  got LIMIT_ERROR     0.00s
+PASS  5000 nested parentheses                    want LIMIT_ERROR  got LIMIT_ERROR     0.02s
+PASS  5000 nested blocks                         want LIMIT_ERROR  got LIMIT_ERROR     0.03s
+
+24/24 passed
