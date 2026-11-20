@@ -231,6 +231,59 @@ COLUMNS = {
     "for variable not visible after the loop": 9,
 }
 
+# --- gap tests ---
+OPS_TEMPLATE = "int main(void) {\n int y = 1 %s 2;\n return 0;\n}"
+UNSUPPORTED_OPS = ["+=", "-=", "<<", ">>", "<<=", ">>=", "&", "|", "^", "~", "?", ":", "->", "--", "&="]
+
+CASES += [
+    # 1. non-ASCII
+    ("non-ASCII character",
+     "int main(void) {\n int x = \u00e9;\n return 0;\n}",
+     "LEXICAL_ERROR", 2),
+
+    # 2. other unsupported operators (one case per operator)
+    *[(f"unsupported operator {op}", OPS_TEMPLATE % op, "UNSUPPORTED_FEATURE", 2)
+      for op in UNSUPPORTED_OPS],
+
+    # 3. %: and # near comments
+    ("%: inside a line comment",
+     "// %:define X 5\nint main(void) { return 0; }", None, 0),
+    ("%: inside a block comment",
+     "int main(void) { /* %:include <x> */ return 0; }", None, 0),
+    ("directive after a comment on the same line",
+     "/* c */ #include <x>\nint main(void) { return 0; }",
+     "UNSUPPORTED_PREPROCESSING_DIRECTIVE", 1),
+    ("directive after a multi-line comment",
+     "/* a\n b */ #define X\nint main(void) { return 0; }",
+     "UNSUPPORTED_PREPROCESSING_DIRECTIVE", 2),
+    ("hash after code on the same line",
+     "int main(void) { return 0; } #define X",
+     "LEXICAL_ERROR", 1),
+
+    # 5. global variables
+    ("global variable",
+     "int g;\nint main(void) { return 0; }",
+     "UNSUPPORTED_FEATURE", 1),
+    ("global variable with initializer",
+     "int g = 5;\nint main(void) { return 0; }",
+     "UNSUPPORTED_FEATURE", 1),
+    ("global variable after main",
+     "int main(void) { return 0; }\nint g;",
+     "UNSUPPORTED_FEATURE", 2),
+]
+
+COLUMNS.update({
+    "non-ASCII character": 10,
+    **{f"unsupported operator {op}": 12 for op in UNSUPPORTED_OPS},
+    "directive after a comment on the same line": 9,
+    "directive after a multi-line comment": 7,
+    "hash after code on the same line": 30,
+    "global variable": 6, # points at ';'
+    "global variable with initializer": 7, # points at '='
+    "global variable after main": 6,
+})
+
+
 def main() -> int:
     failed = 0
     for name, src, code, line in CASES:
@@ -255,6 +308,7 @@ def main() -> int:
     print(f"\n{len(CASES) - failed}/{len(CASES)} passed")
     return 1 if failed else 0
 
+
 class FrontendNegativeTests(unittest.TestCase):
     def test_cases(self):
         for name, src, code, line in CASES:
@@ -269,6 +323,14 @@ class FrontendNegativeTests(unittest.TestCase):
                     self.assertEqual(first.line, line)
                     if name in COLUMNS:
                         self.assertEqual(first.col, COLUMNS[name])
+
+    def test_unsupported_ops_single_error(self):
+        # each unsupported operator must give exactly one diagnostic (never split)
+        for op in UNSUPPORTED_OPS:
+            with self.subTest(op):
+                r = run_frontend(OPS_TEMPLATE % op, "<test>")
+                self.assertEqual(len(r.diags.items), 1)
+
 
 if __name__ == "__main__":
     sys.exit(main())
