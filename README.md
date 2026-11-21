@@ -12,11 +12,11 @@ source -> tokens -> AST -> symbols/diagnostics -> student IR -> QBE IL (.ssa) ->
 
 | Tool | Version tested | Source |
 |---|---|---|
-| Linux x86-64 | Ubuntu (WSL2) | https://ubuntu.com |
-| Python 3 (standard library only) | FILL IN: `python3 --version` | `apt install python3` |
+| Linux x86-64 | Ubuntu 24.04 and 26.04 (WSL2) | https://ubuntu.com |
+| Python 3 (standard library only) | 3.12.3 (Ubuntu 24.04); 3.14.4 (Ubuntu 26.04) | `apt install python3` |
 | QBE | 1.3 | https://c9x.me/compile/release/qbe-1.3.tar.xz |
-| GCC | FILL IN: `gcc --version` | `apt install build-essential` |
-| GNU as (binutils) | FILL IN: `as --version` | `apt install build-essential` |
+| GCC | 13.3.0 (Ubuntu 24.04); 15.2.0 (Ubuntu 26.04) | `apt install build-essential` |
+| GNU as (binutils) | 2.42 (Ubuntu 24.04); 2.46 (Ubuntu 26.04) | `apt install build-essential` |
 | make, git | any | `apt install make git` |
 
 ## 2. Install (once, needs internet)
@@ -101,3 +101,18 @@ make evidence    # regenerate docs/evidence/
 - **AI assistance:** I used an AI assistant (Claude), through Tahmid, for step-by-step setup
   and testing instructions and for the script that updated the ledger rows.
 
+### Declaration: Md Sajid Mahmud (backend)
+
+- **Components:** student IR (`cminor/ir.py`), AST-to-IR lowering (`cminor/irgen.py`),
+  IR-to-QBE lowering (`cminor/qbegen.py`), backend driver (`cminor/backend.py`), command-line
+  driver (`cminor/cli.py`, `cminorcc`), the backend and end-to-end tests (`tests/test_e2e.py`,
+  `tests/test_backend_cli.py`, `tests/test_real_programs.py`, `tests/test_limits.py`,
+  `tests/test_srs_examples.py`, `tests/test_limits_srs.py`, `tests/test_mutations.py`),
+  the evidence script (`scripts/make_evidence.py`), the user guide, the backend part of the
+  developer report and the backend rows of the traceability ledger.
+- **Libraries and tools:** Python standard library only; QBE 1.3, gcc and GNU as. No
+  third-party code translates source or IR.
+- **AI assistance:** I used an AI assistant (Claude) throughout the backend work: for
+  step-by-step explanations of compiler construction, drafts of the code, tests and
+  documentation, and for reviewing results. I ran every command and test, read and adjusted
+  the code.
