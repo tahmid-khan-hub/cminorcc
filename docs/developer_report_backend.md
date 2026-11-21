@@ -112,7 +112,7 @@ Result: a failure never touches an existing `.s`, and no temporary file is left 
 
 | Situation | Diagnostic |
 |---|---|
-| `qbe` not installed | `BACKEND_ERROR` naming the executable |
+| `qbe` not installed | `BACKEND_ERROR` naming the executable and the attempted command |
 | `qbe` rejects the IL | `BACKEND_ERROR` with the command, exit status and `qbe`'s message |
 | `qbe` exceeds 20 s | `BACKEND_ERROR` (timeout) |
 | output directory missing or read-only | `IO_ERROR` |
@@ -138,6 +138,7 @@ stage that reports an error. Wrapper script `cminorcc` runs `python3 -m cminor.c
 Exit codes: 0 success, 1 source / file / backend error, 2 invalid command line. Diagnostics go to
 stderr, dumps and backend IL to stdout. `--backend=llvm` is rejected with exit 2. Any unexpected
 Python exception is reported as an internal compiler error with exit 1, never a traceback.
+The input file is checked first: if it is larger than 32768 bytes, `run()` reports `LIMIT_ERROR` and stops before reading it.
 
 ## 7. Key design decisions
 
@@ -159,12 +160,21 @@ Python exception is reported as an internal compiler error with exit 1, never a 
 | IR and QBE for hand-built ASTs, run end to end; determinism; block well-formedness | `tests/test_e2e.py` |
 | Real `.cm` programs through `./cminorcc`, error cases, `.s` preserved on failure, deterministic dumps, CRLF | `tests/test_real_programs.py` |
 | Backend failures (invalid IL, missing `qbe`, missing or read-only directory) and the CLI rules | `tests/test_backend_cli.py` |
-| Full pipeline trace and one failing example per error category | `scripts/make_evidence.py`, output in `docs/evidence/` |
+| 32 KiB input limit: exactly 32768 bytes accepted, 32769 rejected with `LIMIT_ERROR` | `tests/test_limits.py` |
+| SRS Appendix B examples B.1 to B.5 (4 positive programs run to exit 0, 20 negative cases with category and location) | `tests/test_srs_examples.py` |
+| SRS minimum limits end to end (32 functions, 6 parameters, 64 locals, 16 nesting levels, 2048-character lines, 4000 tokens) and just-above-limit behaviour | `tests/test_limits_srs.py` |
+| 117 malformed or mutated inputs, 5 s timeout each, no crash | `tests/test_mutations.py` |
+| Full pipeline trace and one failing example per error category | `scripts/make_evidence.py`, output in `docs/evidence/` (for example `04_student_ir.txt`, `05_backend_il.ssa`) |
 
-Run everything with `python3 -m unittest discover -s tests -t . -v`.
+Run everything with `make test`, or `python3 -m unittest discover -s tests`.
 
 ## 9. Known limitations
 
-- Input size and nesting limits (`LIMIT_ERROR`) are not enforced yet.
+- Input larger than 32768 bytes is rejected with `LIMIT_ERROR` in `cli.py` (`MAX_INPUT_BYTES`, checked at the start of `run()` before the file is read). Token-count and nesting limits are handled by the front end (see the front-end report).
 - The target is fixed to `amd64_sysv`; there is no LLVM backend.
 - `qbe` has no version flag, so the reported version is the release we built and tested.
+- The backend does no optimization (see section 10).
+
+## 10. Optimization
+
+The compiler performs no student-developed optimization (OPT-IR-001 is not claimed). The student IR is lowered exactly as generated: there is no constant folding, constant propagation or dead-code elimination. Any optimization visible in the generated assembly comes from QBE's own internal passes, which earn no student credit (EXT-005, CM-CG-006). `./cminorcc --capabilities` reports `extensions: none`.
