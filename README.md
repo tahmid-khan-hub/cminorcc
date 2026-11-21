@@ -90,3 +90,14 @@ make evidence    # regenerate docs/evidence/
 - **AI assistance:** I used an AI assistant (Claude) to help with the difficult parts of the
   project, including designing and writing parts of the code, writing tests and
   explaining errors. I reviewed, tested and integrated all AI-assisted code myself.
+
+### Declaration: Rahat (testing)
+
+- **Work done:** set up the reference environment on a laptop (Ubuntu 26.04.1 on WSL2,
+  Python 3.14.4, gcc 15.2.0, GNU as 2.46, QBE 1.3), ran the clean-clone check, ran the full
+  test suite, saved the results (`docs/evidence/test_results.txt`), wrote
+  `docs/test_report.md`, and updated `docs/traceability.csv`.
+- **Libraries and tools:** Python standard library only; QBE 1.3, gcc and GNU as.
+- **AI assistance:** I used an AI assistant (Claude), through Tahmid, for step-by-step setup
+  and testing instructions and for the script that updated the ledger rows.
+
