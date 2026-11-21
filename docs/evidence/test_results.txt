@@ -56,15 +56,15 @@ test_b4_void_calls_arguments (test_srs_examples.PositiveExamples.test_b4_void_ca
 test_tricky_but_valid_sources (test_srs_examples.PositiveExamples.test_tricky_but_valid_sources) ... ok
 
 ----------------------------------------------------------------------
-Ran 47 tests in 22.340s
+Ran 47 tests in 40.239s
 
 OK
 
 mutation run: 96 rejected cleanly, 21 still valid, 0 failed
 python3 tests/test_frontend_limits.py
 PASS  32 KiB input (large comment)               want accepted     got accepted        0.01s
-PASS  32 KiB input (real code)                   want accepted     got accepted        0.13s
-PASS  4,000 tokens                               want accepted     got accepted        0.03s
+PASS  32 KiB input (real code)                   want accepted     got accepted        0.18s
+PASS  4,000 tokens                               want accepted     got accepted        0.04s
 PASS  16 nested blocks                           want accepted     got accepted        0.00s
 PASS  16 nested parentheses                      want accepted     got accepted        0.00s
 PASS  16 nested unary operators                  want accepted     got accepted        0.00s
@@ -78,13 +78,13 @@ PASS  100 nested blocks                          want accepted     got accepted 
 PASS  200 nested parentheses                     want accepted     got accepted        0.00s
 PASS  100 nested calls                           want accepted     got accepted        0.00s
 PASS  100 nested loops                           want accepted     got accepted        0.00s
-PASS  500-term operator chain                    want accepted     got accepted        0.00s
-PASS  1,000 functions                            want accepted     got accepted        0.05s
-PASS  500 locals in one block                    want accepted     got accepted        0.02s
+PASS  500-term operator chain                    want accepted     got accepted        0.01s
+PASS  1,000 functions                            want accepted     got accepted        0.08s
+PASS  500 locals in one block                    want accepted     got accepted        0.03s
 PASS  4096-character line                        want accepted     got accepted        0.00s
-PASS  long expression line (about 2000 chars)    want accepted     got accepted        0.00s
+PASS  long expression line (about 2000 chars)    want accepted     got accepted        0.01s
 PASS  input over the size limit                  want LIMIT_ERROR  got LIMIT_ERROR     0.00s
-PASS  5000 nested parentheses                    want LIMIT_ERROR  got LIMIT_ERROR     0.02s
-PASS  5000 nested blocks                         want LIMIT_ERROR  got LIMIT_ERROR     0.03s
+PASS  5000 nested parentheses                    want LIMIT_ERROR  got LIMIT_ERROR     0.05s
+PASS  5000 nested blocks                         want LIMIT_ERROR  got LIMIT_ERROR     0.05s
 
 24/24 passed
